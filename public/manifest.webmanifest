@@ -1,0 +1,17 @@
+{
+  "name": "Ajan Ofisi",
+  "short_name": "Ajan Ofisi",
+  "description": "Claude Code çalışanlarını 3D ofiste izle ve yönet",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikon-512m.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

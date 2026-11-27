@@ -1,0 +1,12 @@
+{
+  "name": "ajan-ofisi",
+  "version": "1.0.0",
+  "description": "Claude Code ajanlarını 3D ofiste canlı izleme",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "kurulum": "node kurulum.js",
+    "kaldir": "node kurulum.js --kaldir"
+  },
+  "license": "MIT"
+}
