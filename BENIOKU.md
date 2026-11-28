@@ -145,6 +145,15 @@ PC kapalıyken telefondaki Claude Code ile bir projede çalışıp değişikliğ
 - O projede o an iş çalışıyorsa bekler.
 - Kapatmak için: ayarlar.json → "otomatikGuncelle": false
 
+### Asset Factory'yi PC'de çalıştırmak (Stardrift 3B tasarımcı)
+
+Ofis klasöründeki **ASSET-FACTORY-KUR.bat** dosyasına çift tıkla. Bir kere yapman yeterli.
+- Python 3.13'ü, Blender modülünü (yaklaşık 400 MB) ve kontrol araçlarını kurar. Bilgisayarındaki Blender uygulamasına dokunmaz.
+- Stardrift klasörünü kendisi bulur. Bulamazsa klasörü pencereye sürükle.
+- Bitince ofisi yeniden başlatır. Ofiste Stardrift → Asset Factory → **▶ Devam ettir** de.
+
+Böylece yönetici Asset Factory'ye de iş verebilir. PC kapalıyken telefondaki Claude Code'dan "Asset Factory olarak devam et" demeye devam edebilirsin.
+
 ### Ofisi güncellemek
 Ofis klasöründeki **GUNCELLE.bat**'a çift tıkla. Ofisi durdurur, GitHub'dan son sürümü alır ve tekrar açar. Ayarların (ayarlar.json) ve verilerin (veri klasörü) korunur. Git kurulu olmalı.
 
