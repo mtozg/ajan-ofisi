@@ -91,7 +91,7 @@ module.exports = function teslimlerKur(O) {
       const g = t => new Date(t).toLocaleDateString('tr-TR');
       L.push("GITHUB'DA ANA DALA BİRLEŞMEMİŞ DALLAR (Mehmet'in onayını / birleştirmesini bekleyebilir; en yeni üstte):",
         ...c.dallar.slice(0, 15).map(d => `- ${d.ad} · ${g(d.zaman)} · ${d.konu}${d.gorselToplam ? ` · ${d.gorselToplam} görsel` : ''}`),
-        'Mehmet görselleri ofisteki "Onay bekleyenler" ekranında görebilir; ona orayı söyle.', '');
+        'Mehmet görselleri ofisteki "Onay bekleyenler" ekranında görebilir; ona orayı söyle. GitHub\'a gönderilmemiş, PC\'de üretilmiş görseller de aynı ekranın "🖼️ PC" sekmesinde görünür.', '');
     }
     const notlu = c.dallar.filter(d => d.not).slice(0, 6);
     if (notlu.length) {
@@ -108,6 +108,43 @@ module.exports = function teslimlerKur(O) {
     if (!d || !GORSEL.test(yol) || yol.includes('..')) return null;
     const r = await git(O.proje(pid).klasor, ['show', `${dal}:${yol}`], true);
     return r.ok ? { veri: r.out, tip: TIP[path.extname(yol).toLowerCase()] || 'application/octet-stream' } : null;
+  };
+
+  // PC'de yeni üretilmiş ama GitHub'a gönderilmemiş görseller (örn. work/ klasöründeki önizlemeler)
+  const ATLA = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.cache', 'dist', 'build', '.next']);
+  const yerelOnbellek = new Map();
+  O.yerelGorseller = pid => {
+    const p = O.proje(pid);
+    if (!p || !p.klasor || !fs.existsSync(p.klasor)) return { gorseller: [] };
+    const c = yerelOnbellek.get(pid);
+    if (c && Date.now() - c.zaman < 60e3) return c;
+    const sinir = Date.now() - Number(CFG.yerelGorselGun || 3) * 864e5;
+    const bulunan = []; let sayac = 0;
+    const gez = (d, derin) => {
+      if (derin > 10 || sayac > 40000) return;
+      let girdiler; try { girdiler = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+      for (const g of girdiler) {
+        sayac++;
+        const tam = path.join(d, g.name);
+        if (g.isDirectory()) { if (!ATLA.has(g.name)) gez(tam, derin + 1); }
+        else if (g.isFile() && GORSEL.test(g.name)) {
+          let st; try { st = fs.statSync(tam); } catch { continue; }
+          if (st.mtimeMs >= sinir) bulunan.push({ yol: path.relative(p.klasor, tam).split(path.sep).join('/'), zaman: st.mtimeMs, boyut: st.size });
+        }
+      }
+    };
+    gez(p.klasor, 0);
+    bulunan.sort((a, b) => b.zaman - a.zaman);
+    const sonuc = { zaman: Date.now(), gun: Number(CFG.yerelGorselGun || 3), gorseller: bulunan.slice(0, Number(CFG.yerelGorselSayisi || 60)) };
+    yerelOnbellek.set(pid, sonuc);
+    return sonuc;
+  };
+  O.yerelGorsel = (pid, yol) => {
+    const p = O.proje(pid);
+    if (!p || !p.klasor || !GORSEL.test(yol || '')) return null;
+    const kok = path.resolve(p.klasor), tam = path.resolve(kok, yol);
+    if (tam !== kok && !tam.startsWith(kok + path.sep)) return null;
+    try { return { veri: fs.readFileSync(tam), tip: TIP[path.extname(tam).toLowerCase()] || 'application/octet-stream' }; } catch { return null; }
   };
 
   // Açılışta ve sonra düzenli olarak tazele (git fetch otomatik güncellemede yapılıyor)

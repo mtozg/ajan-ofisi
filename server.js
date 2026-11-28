@@ -115,6 +115,7 @@ rota('POST', /^\/api\/akis$/, (m, b) => O.akisOlustur(b));
 rota('POST', /^\/api\/toplanti$/, (m, b) => O.toplantiBaslat(b));
 rota('POST', /^\/api\/komut$/, (m, b) => O.komut(b));
 // Onaylar ve bildirimler
+rota('GET', /^\/api\/proje\/([\w-]+)\/yerel-gorseller$/, m => O.yerelGorseller(m[1]));
 rota('GET', /^\/api\/proje\/([\w-]+)\/teslimler$/, (m, b, u) => O.teslimler(m[1], u.searchParams.get('yenile') === '1'));
 rota('POST', /^\/api\/onay\/([\w-]+)$/, (m, b) => (O.onayKarar(m[1], b.karar, b.not, !!b.hep), { ok: true }));
 rota('POST', /^\/api\/bildirim\/([\w-]+)\/oku$/, m => (O.bildirimOku(m[1]), { ok: true }));
@@ -176,6 +177,13 @@ const sunucu = http.createServer(async (req, res) => {
       if (!yerel(req)) return gonder(res, 403, { hata: 'Sadece bu bilgisayardan' });
       return gonder(res, 200, { acik: !!CFG.telefondanErisim, adresler: CFG.telefondanErisim ? adresler() : [], ntfy: !!CFG.ntfyKonu });
     }
+    { const g = req.method === 'GET' && /^\/api\/proje\/([\w-]+)\/yerel-gorsel$/.exec(p);
+      if (g) {
+        const r = O.yerelGorsel(g[1], u.searchParams.get('yol') || '');
+        if (!r) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { 'Content-Type': r.tip, 'Cache-Control': 'private, max-age=60' });
+        return res.end(r.veri);
+      } }
     { const g = req.method === 'GET' && /^\/api\/proje\/([\w-]+)\/gorsel$/.exec(p);
       if (g) {
         const r = await O.teslimGorseli(g[1], u.searchParams.get('dal') || '', u.searchParams.get('yol') || '');
