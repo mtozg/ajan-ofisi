@@ -95,6 +95,21 @@ module.exports = function islerKur(O) {
     }
   };
 
+  // Ofisin hafızası: bu projede son biten işlerin kısa özeti. Her yeni iş bununla başlar,
+  // böylece yönetici ve çalışanlar nerede kalındığını bilir.
+  O.projeHafizasi = (pid, haric) => {
+    const n = Math.min(20, Math.max(0, Number(CFG.hafizaIsSayisi ?? 8)));
+    if (!n) return '';
+    const satirlar = db.hepsi("SELECT * FROM calistirmalar WHERE proje_id=? AND durum='hazir' AND tur NOT IN ('plan','ozet') AND id != ? ORDER BY bitis DESC LIMIT ?", pid, haric || '', n);
+    if (!satirlar.length) return '';
+    const tarih = t => { const d = new Date(t || 0), z = x => String(x).padStart(2, '0'); return `${z(d.getDate())}.${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+    return satirlar.reverse().map(r => {
+      const a = r.hedef && O.ajan(r.hedef);
+      const sonuc = String(r.sonuc || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#*_>`]/g, '').replace(/\s+/g, ' ').trim();
+      return `- ${tarih(r.bitis)} · ${short(r.ad || r.talimat, 80)}${a ? ' (' + a.ad + ')' : ''}: ${short(sonuc, 420)}`;
+    }).join('\n');
+  };
+
   function istemHazirla(c, p, ajanlar) {
     const hedefAjan = c.hedef ? O.ajan(c.hedef) : null;
     if (c.devam) return 'Ofis sunucusu yeniden başladı ya da iş duraklatılmıştı. Kaldığın yerden devam et; aynı kurallar ve aynı çıktı biçimiyle sonucu ver.';
@@ -104,7 +119,7 @@ module.exports = function islerKur(O) {
     if (c.tur === 'ozet') return T.toplantiOzeti({ proje: p, amac: c.ayar.amac || c.talimat, katkilar: c.ayar.onceki || '(katkı yok)', ajanlar });
     let talimat = c.talimat;
     if (c.ayar.not) talimat += '\n\nKULLANICININ DÜZELTME NOTU (önceki sonucu buna göre düzelt):\n' + c.ayar.not;
-    return T.yonetici({ proje: p, ajanlar, tur: c.tur === 'toplanti' ? 'toplanti' : c.tur === 'rapor' ? 'rapor' : 'gorev', talimat, hedef: hedefAjan && hedefAjan.kod, hedefler: c.ayar.hedefler, onceki: c.ayar.onceki });
+    return T.yonetici({ proje: p, ajanlar, tur: c.tur === 'toplanti' ? 'toplanti' : c.tur === 'rapor' ? 'rapor' : 'gorev', talimat, hedef: hedefAjan && hedefAjan.kod, hedefler: c.ayar.hedefler, onceki: c.ayar.onceki, hafiza: O.projeHafizasi(p.id, c.id) });
   }
 
   function izinListeleri(pid, ajanlar, tur) {

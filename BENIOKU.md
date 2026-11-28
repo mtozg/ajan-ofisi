@@ -145,6 +145,15 @@ PC kapalıyken telefondaki Claude Code ile bir projede çalışıp değişikliğ
 - O projede o an iş çalışıyorsa bekler.
 - Kapatmak için: ayarlar.json → "otomatikGuncelle": false
 
+### Ofisi güncellemek
+Ofis klasöründeki **GUNCELLE.bat**'a çift tıkla. Ofisi durdurur, GitHub'dan son sürümü alır ve tekrar açar. Ayarların (ayarlar.json) ve verilerin (veri klasörü) korunur. Git kurulu olmalı.
+
+### Ofisin hafızası
+Claude her işe sıfırdan başlar; önceki işleri kendiliğinden hatırlamaz. Bu yüzden ofis, her yeni işte yöneticiye o projede son biten 8 işin kısa özetini verir. Yönetici de ilgili kısmı çalışana iletir.
+- Kalıcı bilgiler (kurallar, yol haritası, kararlar) proje klasöründeki dosyalarda durmalı: CLAUDE.md, docs/ROADMAP.md gibi. Çalışanlara bunları okumaları ve iş bitince güncellemeleri söylenir.
+- Projeye özel sabit kuralları ofiste **Menü → Proje ayarları → Proje talimatı**'na yaz; her işte gider.
+- Kaç işin hatırlanacağını değiştirmek için: ayarlar.json → "hafizaIsSayisi": 8 (0 = kapalı, en fazla 20).
+
 ## Sık sorulanlar
 
 **Telefonda "Erişim anahtarı gerekli" yazıyor.** QR kodu tekrar okut. iPhone'da ana ekran uygulaması Safari'den ayrı çalışır; QR'ı okuttuktan sonra ana ekrana eklersen sorun çıkmaz.

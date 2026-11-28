@@ -23,7 +23,7 @@ const CIKTI = {
 };
 
 // Genel Yönetici talimatı (görev, rapor, iş akışı adımı, toplantı katkısı)
-function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki }) {
+function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiza }) {
   const L = [
     'Sen bu ofisin Genel Yöneticisisin. Görevin sadece yönetmek: işi KENDİN YAPMA.',
     'İşi Task (Agent) aracıyla uygun ajana ver, ajanın sonucunu kontrol et ve kullanıcıya getir.',
@@ -36,6 +36,11 @@ function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki }) {
     ajanListesi(ajanlar),
     '',
   ];
+  if (hafiza) L.push(
+    'OFİSİN HAFIZASI — bu projede son yapılan işler (eskiden yeniye). Nerede kaldığımızı buradan bil.',
+    'Ajana iş verirken bu işle ilgili önceki sonuçları ve kararları ona da kısaca ilet; ajanlar önceki işleri kendiliğinden hatırlamaz.',
+    hafiza, '');
+  L.push('Ajana iş verirken şunu da söyle: proje klasöründe CLAUDE.md, docs/ROADMAP.md veya benzeri bir durum/yol haritası dosyası varsa önce onu okusun; işi bitirince o dosyadaki ilgili durumu güncellesin.', '');
   if (hedef) L.push(`Bu işi mutlaka "${hedef}" ajanına ver.`);
   else if (hedefler && hedefler.length) L.push(`Bu iş şu ajanlar arasında paylaştırılmalı: ${hedefler.join(', ')}. Gerekirse her birine ayrı iş ver.`);
   else L.push('İşi listeden en uygun ajana ver. Uygun ajan yoksa "general-purpose" ajanını kullan.');
