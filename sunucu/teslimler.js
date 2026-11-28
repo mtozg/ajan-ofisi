@@ -12,6 +12,7 @@ const git = (cwd, args, buffer = false) => new Promise(res => {
 });
 const GORSEL = /\.(png|jpe?g|webp|gif)$/i;
 const TIP = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+const NOT_SINIR = 1500;
 const DURUM_DOSYALARI = ['docs/DURUM_DEVAM.md', 'docs/DURUM.md', 'DURUM.md', 'docs/ROADMAP.md'];
 
 module.exports = function teslimlerKur(O) {
@@ -54,7 +55,21 @@ module.exports = function teslimlerKur(O) {
       const puan = f => (sonDosyalar.has(f) ? 2 : 0) + (/preview|onizleme|cmp|render|golden|kontakt|sheet/i.test(f) ? 1 : 0);
       const gorseller = dosyalar.filter(f => GORSEL.test(f)).sort((a, b) => puan(b) - puan(a)).slice(0, Number(CFG.teslimGorselSayisi || 12));
       const ileri = await git(k, ['rev-list', '--count', `${ana}..${dal}`]);
-      sonuc.dallar.push({ dal, ad: dal.replace(/^origin\//, ''), zaman: Number(t) * 1000, konu: konu.join('\t'), dosyaSayisi: dosyalar.length, commit: Number(ileri.out) || 0, gorseller, gorselToplam: dosyalar.filter(f => GORSEL.test(f)).length });
+      // Dalda durum dosyasına eklenen notlar (henüz birleşmemiş işin "ne yaptım" yazısı)
+      let not = '';
+      const durumDegisen = DURUM_DOSYALARI.filter(f => dosyalar.includes(f));
+      if (durumDegisen.length) {
+        const nf = await git(k, ['diff', '--unified=0', '--no-color', `${ana}...${dal}`, '--', ...durumDegisen]);
+        if (nf.ok) not = nf.out.split('\n').filter(l => l.startsWith('+') && !l.startsWith('+++')).map(l => l.slice(1)).filter(l => l.trim()).join('\n');
+      }
+      if (!not) { // Durum dosyasına yazmadıysa teslim notunu (NOT.md, RAPOR.md…) al; en yenisini seç
+        const notlar = dosyalar.filter(f => /(^|\/)(not|notlar|rapor|report|ozet)[^/]*\.md$/i.test(f)).sort((a, b) => (sonDosyalar.has(b) ? 1 : 0) - (sonDosyalar.has(a) ? 1 : 0));
+        if (notlar.length) { const r = await git(k, ['show', `${dal}:${notlar[0]}`]); if (r.ok && r.out) not = `(${notlar[0]})\n` + r.out; }
+      }
+      if (not) {
+        if (not.length > NOT_SINIR) not = not.slice(0, NOT_SINIR) + '\n…(devamı dalda)';
+      }
+      sonuc.dallar.push({ not, dal, ad: dal.replace(/^origin\//, ''), zaman: Number(t) * 1000, konu: konu.join('\t'), dosyaSayisi: dosyalar.length, commit: Number(ileri.out) || 0, gorseller, gorselToplam: dosyalar.filter(f => GORSEL.test(f)).length });
     }
     onbellek.set(pid, sonuc);
     return sonuc;
@@ -77,6 +92,12 @@ module.exports = function teslimlerKur(O) {
       L.push("GITHUB'DA ANA DALA BİRLEŞMEMİŞ DALLAR (Mehmet'in onayını / birleştirmesini bekleyebilir; en yeni üstte):",
         ...c.dallar.slice(0, 15).map(d => `- ${d.ad} · ${g(d.zaman)} · ${d.konu}${d.gorselToplam ? ` · ${d.gorselToplam} görsel` : ''}`),
         'Mehmet görselleri ofisteki "Onay bekleyenler" ekranında görebilir; ona orayı söyle.', '');
+    }
+    const notlu = c.dallar.filter(d => d.not).slice(0, 6);
+    if (notlu.length) {
+      L.push('BU DALLARDA YAZILMIŞ, HENÜZ ANA DALA GELMEMİŞ DURUM NOTLARI (bulutta ya da başka oturumda yapılan işler; en son ne olduğunu sorarsa bunları da söyle):');
+      let toplam = 0;
+      for (const d of notlu) { if (toplam > 5000) break; L.push(`[${d.ad}]`, d.not, ''); toplam += d.not.length; }
     }
     return L.join('\n');
   };

@@ -659,6 +659,7 @@ PANEL.onaylar = {
       const gorsel = y => `/api/proje/${encodeURIComponent(V.proje.id)}/gorsel?dal=${encodeURIComponent(d.dal)}&yol=${encodeURIComponent(y)}`;
       return kart(`<div class="satir"><div class="sol"><b>${esc(d.ad)}</b><small>${once(d.zaman)} · ${esc(d.konu)}</small></div></div>
         <div class="mini">${d.commit} değişiklik kaydı · ${d.dosyaSayisi} dosya${d.gorselToplam ? ` · ${d.gorselToplam} görsel` : ''}</div>
+        ${d.not ? `<details class="dalnot"><summary>📝 Bu işin notu</summary><pre>${esc(d.not)}</pre></details>` : ''}
         ${d.gorseller.length ? `<div class="gorseller">${d.gorseller.map(y => `<a href="${gorsel(y)}" target="_blank" rel="noopener" title="${esc(y)}"><img loading="lazy" src="${gorsel(y)}" alt="${esc(y.split('/').pop())}"><span>${esc(y.split('/').pop())}</span></a>`).join('')}</div>` : ''}
         ${t.github ? `<div class="dugmeler"><a class="b kucuk" href="${esc(t.github)}/compare/${encodeURI(ana)}...${encodeURI(d.ad)}" target="_blank" rel="noopener">GitHub'da aç · birleştir</a></div>` : ''}`);
     };
