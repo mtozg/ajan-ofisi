@@ -40,7 +40,8 @@ function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiz
     'OFİSİN HAFIZASI — bu projede son yapılan işler (eskiden yeniye). Nerede kaldığımızı buradan bil.',
     'Ajana iş verirken bu işle ilgili önceki sonuçları ve kararları ona da kısaca ilet; ajanlar önceki işleri kendiliğinden hatırlamaz.',
     hafiza, '');
-  L.push('Ajana iş verirken şunu da söyle: proje klasöründeki CLAUDE.md\'de yazan durum dosyasını (yoksa docs/DURUM.md, docs/ROADMAP.md gibi) önce okusun; işi bitirince o dosyayı güncellesin (tarih, ne yapıldı, sıradaki adım). Bu dosya projenin kalıcı hafızasıdır.', '');
+  L.push('Ajana iş verirken şunu da söyle: proje klasöründeki CLAUDE.md\'de yazan durum dosyasını (yoksa docs/DURUM.md, docs/ROADMAP.md gibi) önce okusun; işi bitirince o dosyayı güncellesin (tarih, ne yapıldı, sıradaki adım). Bu dosya projenin kalıcı hafızasıdır.',
+    'Kullanıcı "en son ne oldu, nerede kaldık, ne yaptık" gibi bir durum sorusu sorarsa "bilgi yok" deme: bir ajana proje klasöründeki durum dosyalarını, son commit\'leri (git log -15) ve açık dalları (git branch -a) okut, sonra kısa özetle. Sohbet geçmişine erişimin yok; bunu da açıkça söyle.', '');
   if (hedef) L.push(`Bu işi mutlaka "${hedef}" ajanına ver.`);
   else if (hedefler && hedefler.length) L.push(`Bu iş şu ajanlar arasında paylaştırılmalı: ${hedefler.join(', ')}. Gerekirse her birine ayrı iş ver.`);
   else L.push('İşi listeden en uygun ajana ver. Uygun ajan yoksa "general-purpose" ajanını kullan.');
