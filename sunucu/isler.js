@@ -84,8 +84,10 @@ module.exports = function islerKur(O) {
   O.kuyrukIsle = () => {
     const limit = Math.max(1, Number(CFG.ayniAndaIs) || 1);
     const sira = db.hepsi("SELECT * FROM calistirmalar WHERE durum='sirada' ORDER BY olusturma").map(isSatir);
+    // Komutları planlamak kısa sürer: uzun bir işin arkasında beklemesin (aynı anda en fazla 2 plan)
+    const sayi = tur => [...calisan.values()].filter(x => (x.tur === 'plan') === (tur === 'plan')).length;
     for (const c of sira) {
-      if (calisan.size >= limit) break;
+      if (c.tur === 'plan' ? sayi('plan') >= 2 : sayi('is') >= limit) continue;
       if (c.ayar.bekle && c.ayar.bekle > now()) { setTimeout(O.kuyrukIsle, c.ayar.bekle - now() + 200); continue; }
       const h = c.hedef && O.ajan(c.hedef);
       if (c.hedef && !h) { bitir(c.id, { durum: 'hata', hata: 'Hedef çalışan artık yok.' }); continue; }
@@ -153,7 +155,7 @@ module.exports = function islerKur(O) {
       ortam: { AJAN_OFISI_IS: c.id, AJAN_OFISI_PORT: String(CFG.port) },
       kayit: (tur, metin, ek, ajanKod) => kayitIsle(c, kayitRef, tur, metin, ek || {}, ajanKod),
     });
-    calisan.set(c.id, { handle, ...kayitRef });
+    calisan.set(c.id, { handle, tur: c.tur, ...kayitRef });
     O.yayinla();
     handle.bitis.then(r => bitir(c.id, r), e => bitir(c.id, { durum: 'hata', hata: String(e && e.message || e) }));
   }
