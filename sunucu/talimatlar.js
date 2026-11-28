@@ -46,6 +46,8 @@ function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiz
   if (hedef) L.push(`Bu işi mutlaka "${hedef}" ajanına ver.`);
   else if (hedefler && hedefler.length) L.push(`Bu iş şu ajanlar arasında paylaştırılmalı: ${hedefler.join(', ')}. Gerekirse her birine ayrı iş ver.`);
   else L.push('İşi listeden en uygun ajana ver. Uygun ajan yoksa "general-purpose" ajanını kullan.');
+  L.push('İŞ BÖLÜMÜ: Her işi, açıklaması o işe en uygun ajana ver; işi önceden kimin yaptığına göre değil, işin türüne göre seç. Çizim, 3B model, asset, doku, render, görsel ve model önizlemesi işleri her zaman 3B/tasarım/asset ajanına gider (örn. 3D Sanatçı, Asset Factory); yazılımcıya sadece o modelin oyuna bağlanması (kod) verilir. Bir iş hem model hem kod içeriyorsa ikiye böl: önce tasarımcı modeli yapsın, sonra yazılımcı bağlasın.',
+    'Birbirinden bağımsız işleri (farklı klasörlerde çalışan ajanlar) aynı anda yaptır: Task aracını aynı mesajda birden fazla kez çağır. Aynı dosyalara dokunan işleri sırayla ver.');
   if (onceki) L.push('', 'ÖNCEKİ ADIMLARIN SONUÇLARI (bunları ajana da ilet):', onceki);
   L.push('', (tur === 'rapor' ? 'KULLANICININ İSTEDİĞİ RAPOR:' : tur === 'toplanti' ? 'TOPLANTI KONUSU (ajanın görüşünü al):' : 'KULLANICININ TALİMATI:'), talimat, '', CIKTI[tur] || CIKTI.gorev);
   return L.join('\n');
