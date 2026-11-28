@@ -39,6 +39,46 @@ module.exports = function ofisKur({ ROOT, CFG }) {
   O.varsayilanProje = () => O.proje(db.ayar('varsayilanProje')) || O.projeler()[0] || null;
   O.projeGecerli = id => (id && O.proje(id)) || O.varsayilanProje();
 
+  // Proje hafızası: klasörde CLAUDE.md yoksa başlangıç hafıza dosyalarını kurar (var olanlara dokunmaz).
+  // Claude Code CLAUDE.md'yi her oturumda kendiliğinden okur; docs/DURUM.md her işten sonra güncellenir.
+  O.hafizaKur = id => {
+    const p = O.proje(id);
+    if (!p || !p.klasor || !fs.existsSync(p.klasor)) return false;
+    if (CFG.hafizaDosyasiKur === false) return false;
+    if (['CLAUDE.md', path.join('.claude', 'CLAUDE.md')].some(f => fs.existsSync(path.join(p.klasor, f)))) return false;
+    const bugun = new Date().toLocaleDateString('tr-TR');
+    try {
+      fs.writeFileSync(path.join(p.klasor, 'CLAUDE.md'), [
+        `# ${p.ad}: Claude için proje hafızası`, '',
+        'Bu dosyayı Claude Code her oturumda kendiliğinden okur. Kısa tut; ayrıntı docs/ altındaki belgelerde.', '',
+        '## Proje', p.aciklama ? p.aciklama : '(Kısa tanımı buraya yaz: ne işe yarar, nasıl çalışır, nerede yayında.)', '',
+        '## Nerede kaldık? (işe başlamadan oku)', '1. `docs/DURUM.md`: son durum, yapılanlar, sıradaki işler. **Önce bunu oku.**', '',
+        '## İş bitince (zorunlu)',
+        '- `docs/DURUM.md`\'yi güncelle: tarih, ne yapıldı, hangi dal, sıradaki adım, Mehmet\'ten beklenen karar.',
+        '- Kalıcı bir karar alındıysa aşağıdaki "Kurallar" bölümüne ekle.',
+        '- Bir sonraki oturum sohbeti göremeyecek; ona lazım olan her şey bu dosyalarda olmalı.', '',
+        '## Kurallar',
+        '- Her iş ayrı dal; ana dala (main) doğrudan yazma. Merge ve force-push yok, birleştirme kararı Mehmet\'te.',
+        '- Gizli anahtar ve şifreleri asla dosyalara yazma.',
+        '- Mehmet ile Türkçe, sade ve kısa konuş; açıklanmamış İngilizce terim kullanma.', '',
+      ].join('\n'));
+      const docs = path.join(p.klasor, 'docs'), durum = path.join(docs, 'DURUM.md');
+      if (!fs.existsSync(durum)) {
+        fs.mkdirSync(docs, { recursive: true });
+        fs.writeFileSync(durum, [
+          `# ${p.ad}: durum ve devam notu`, '',
+          '**Bu dosya projenin hafızasıdır.** Her işten sonra güncellenir; en yeni bilgi en üstte.', '',
+          '## Son durum', '- (Henüz iş yapılmadı.)', '',
+          '## Sıradaki işler', '- Henüz belirlenmedi.', '',
+          '## İş günlüğü', '<!-- Her iş için bir satır: GG.AA.YYYY · ne yapıldı · dal · not -->',
+          `- ${bugun} · Proje ofise eklendi, hafıza dosyaları kuruldu.`, '',
+        ].join('\n'));
+      }
+      O.olay(id, 'main', 'oturum', '🧠 Proje hafızası kuruldu (CLAUDE.md, docs/DURUM.md)');
+      return true;
+    } catch (e) { O.olay(id, 'main', 'oturum', '⚠️ Hafıza dosyası yazılamadı: ' + e.message); return false; }
+  };
+
   O.projeOlustur = b => {
     const ad = short(b.ad, 60);
     if (!ad) throw new Error('Projeye bir ad ver');
@@ -62,6 +102,7 @@ module.exports = function ofisKur({ ROOT, CFG }) {
     }
     if (klasor) O.ajanlariTara();
     O.olay(id, 'main', 'oturum', '🏗️ Proje oluşturuldu: ' + ad);
+    if (klasor) O.hafizaKur(id);
     O.yerlesim(true); O.yayinla();
     return O.proje(id);
   };
@@ -79,7 +120,7 @@ module.exports = function ofisKur({ ROOT, CFG }) {
     if (b.izinler) d.izinler = JSON.stringify({ ...p.izinler, ...b.izinler });
     if (Array.isArray(b.ek_klasorler)) d.ek_klasorler = JSON.stringify(b.ek_klasorler.map(String).filter(Boolean));
     db.guncelle('projeler', id, d);
-    if (d.klasor !== undefined) O.ajanlariTara();
+    if (d.klasor !== undefined) { O.ajanlariTara(); if (d.klasor) O.hafizaKur(id); }
     O.yayinla();
     return O.proje(id);
   };

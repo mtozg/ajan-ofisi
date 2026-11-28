@@ -150,7 +150,8 @@ Ofis klasöründeki **GUNCELLE.bat**'a çift tıkla. Ofisi durdurur, GitHub'dan 
 
 ### Ofisin hafızası
 Claude her işe sıfırdan başlar; önceki işleri kendiliğinden hatırlamaz. Bu yüzden ofis, her yeni işte yöneticiye o projede son biten 8 işin kısa özetini verir. Yönetici de ilgili kısmı çalışana iletir.
-- Kalıcı bilgiler (kurallar, yol haritası, kararlar) proje klasöründeki dosyalarda durmalı: CLAUDE.md, docs/ROADMAP.md gibi. Çalışanlara bunları okumaları ve iş bitince güncellemeleri söylenir.
+- Kalıcı bilgiler proje klasöründeki dosyalarda durur. Ofise klasörlü yeni bir proje eklediğinde, klasörde CLAUDE.md yoksa ofis kendisi kurar: **CLAUDE.md** (Claude her oturumda kendiliğinden okur) ve **docs/DURUM.md** (son durum ve iş günlüğü). Var olan dosyalara dokunmaz.
+- Çalışanlara her işte durum dosyasını önce okumaları ve iş bitince güncellemeleri söylenir. Böylece hem ofisteki hem telefondaki Claude Code aynı hafızayı kullanır.
 - Projeye özel sabit kuralları ofiste **Menü → Proje ayarları → Proje talimatı**'na yaz; her işte gider.
 - Kaç işin hatırlanacağını değiştirmek için: ayarlar.json → "hafizaIsSayisi": 8 (0 = kapalı, en fazla 20).
 
