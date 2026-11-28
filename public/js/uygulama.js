@@ -390,6 +390,11 @@ PANEL.toplanti = {
     };
   },
 };
+// Tek satıra sıkışmış maddeli cevabı satırlara böler (" - **Başlık:** …" → ayrı satırlar)
+function cevapDuzenle(t) {
+  t = String(t).replace(/\\n/g, '\n');
+  return t.split('\n').map(sat => sat.replace(/\s+-\s+(?=\*\*|[A-ZÇĞİÖŞÜ])/g, '\n- ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 function adimlar(a) {
   return `<ol class="adimlar">${a.adimDurum.map(g => `<li style="--r:${GOREV_RENK[g.durum]}" data-ac="gorev" data-id="${g.id}"><b>${esc(ajanAd(g.ajan_id))}</b><span>${GOREV_DURUM[g.durum]}</span></li>`).join('')}</ol>`;
 }
@@ -488,7 +493,8 @@ PANEL.is = {
       baslik: esc(c.ad), alt: `${rozet(IS_DURUM[durum] || durum, IS_RENK[durum])} · ${esc(TUR_ADI[c.tur] || c.tur)} · ${c.hedef ? esc(ajanAd(c.hedef)) : esc(V.yonetici)}${c.maliyet ? ' · ' + para(c.maliyet) : ''}`,
       govde: `${c.talimat && c.tur !== 'ofis' ? `<details class="kart"><summary>Talimat</summary><div class="metin">${esc(c.talimat)}</div></details>` : ''}
         ${c.hata ? kart(`<b class="kirmizi">Hata:</b> ${esc(c.hata)}`) : ''}
-        ${plan ? `<h4>Önerilen plan</h4>${kart(`<p>${esc(plan.ozet || '')}</p><ol class="plan">${(plan.adimlar || []).map(a => `<li>${esc(PLAN_AD[a.islem] || a.islem)}: <b>${esc(a.ad || a.baslik || a.amac || a.metin || ({ saat: 'son 1 saat', bugun: 'bugün', hafta: 'son 7 gün' }[a.periyot] || a.periyot) || '')}</b>${a.ajan || a.hedef ? ' → ' + esc(ajanAd(a.ajan || a.hedef)) : ''}</li>`).join('')}</ol>${c.ayar.uygulandi ? '<small>✅ Uygulandı</small>' : '<small>Uygulamadan önce hiçbir şey değişmez.</small>'}`)}` : ''}
+        ${plan && c.ayar.cevap ? `<h4>Cevap</h4>${kart(`<div class="metin md">${md(cevapDuzenle(c.sonuc || ''))}</div>`)}` : ''}
+        ${plan && !c.ayar.cevap ? `<h4>Önerilen plan</h4>${kart(`<p>${esc(plan.ozet || '')}</p><ol class="plan">${(plan.adimlar || []).map(a => `<li>${esc(PLAN_AD[a.islem] || a.islem)}: <b>${esc(a.ad || a.baslik || a.amac || a.metin || ({ saat: 'son 1 saat', bugun: 'bugün', hafta: 'son 7 gün' }[a.periyot] || a.periyot) || '')}</b>${a.ajan || a.hedef ? ' → ' + esc(ajanAd(a.ajan || a.hedef)) : ''}</li>`).join('')}</ol>${c.ayar.uygulandi ? '<small>✅ Uygulandı</small>' : '<small>Uygulamadan önce hiçbir şey değişmez.</small>'}`)}` : ''}
         ${c.sonuc && !plan ? `<h4>Sonuç</h4>${kart(`<div class="metin md">${md(c.sonuc)}</div>`)}` : ''}
         ${c.onaylar && c.onaylar.length ? `<h4>İzin istekleri</h4>${c.onaylar.map(o => o.durum === 'bekliyor' ? onayKarti({ ...o, ajanAd: ajanAd(o.ajan_id), projeAd: '' }) : satir(esc(o.ozet), rozet(ONAY_D[o.durum], o.durum === 'izin' ? '#22c55e' : '#ef4444'))).join('')}` : ''}
         <h4>Canlı kayıt ${durum === 'calisiyor' ? '<span class="canli"></span>' : ''}</h4>
