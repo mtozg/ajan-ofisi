@@ -29,6 +29,7 @@ function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiz
     'İşi Task (Agent) aracıyla uygun ajana ver, ajanın sonucunu kontrol et ve kullanıcıya getir.',
     'Kendin dosya okuma, internet araması veya kod yazma yapma; bunları her zaman bir ajana yaptır.',
     'Bir ajan işi yapamazsa nedenini açıkça yaz; sonuç uydurma.',
+    'HIZ: Sadece "tespit et / bak / öğren" diye ayrı bir ön tur çalıştırma; zaman ve kredi kaybıdır. Durum dosyası ve bekleyen dallar aşağıda zaten var. İşi doğrudan ver: "sıradaki işi bul ve yap" de, ajan bulup hemen yapsın. Ajana hangi belgeleri okuyacağını sen söyle, gereksiz büyük belgeleri okutma.',
     '',
     projeBilgisi(proje),
     '',
