@@ -132,6 +132,13 @@ Onay ekranındaki **Hep izin ver** o projede o iş türünü "Serbest" yapar.
 
 ---
 
+### Telefondan çalıştıysan: kendiliğinden güncelleme
+PC kapalıyken telefondaki Claude Code ile bir projede çalışıp değişikliği GitHub'da ana dala (main) aldıysan, PC açılınca ofis o projeyi GitHub'dan kendisi günceller. Sonra her 15 dakikada bir tekrar bakar.
+- Projenin klasörü bir GitHub projesi olmalı.
+- PC'de kaydedilmemiş değişiklik varsa dokunmaz, sana "Güncellenmedi" bildirimi verir.
+- O projede o an iş çalışıyorsa bekler.
+- Kapatmak için: ayarlar.json → "otomatikGuncelle": false
+
 ## Sık sorulanlar
 
 **Telefonda "Erişim anahtarı gerekli" yazıyor.** QR kodu tekrar okut. iPhone'da ana ekran uygulaması Safari'den ayrı çalışır; QR'ı okuttuktan sonra ana ekrana eklersen sorun çıkmaz.

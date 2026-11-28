@@ -630,7 +630,7 @@ PANEL.komuta = {
 // ---------- Bildirimler ----------
 PANEL.bildirimler = {
   ciz() {
-    const ik = { onay: '⚠️', hata: '🔴', tamam: '✅', inceleme: '🟡', rapor: '📋', son_tarih: '⏰' };
+    const ik = { onay: '⚠️', hata: '🔴', tamam: '✅', inceleme: '🟡', rapor: '📋', son_tarih: '⏰', bilgi: '🔄', uyari: '⚠️' };
     return {
       baslik: '🔔 Bildirimler',
       govde: V.bildirimler.map(b => { const h = typeof b.hedef === 'string' ? JSON.parse(b.hedef || '{}') : (b.hedef || {}); return satir(`${ik[b.tur] || '•'} <b>${esc(b.baslik)}</b><small>${once(b.zaman)}${b.metin ? ' · ' + esc(b.metin.slice(0, 90)) : ''}</small>`, b.okundu ? '' : '<span class="yeni"></span>', `data-act="bildirim" data-id="${b.id}" data-h='${esc(JSON.stringify(h))}'`); }).join('') || bos('Bildirim yok.'),

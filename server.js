@@ -33,6 +33,7 @@ require('./sunucu/kancalar')(O);
 require('./sunucu/zamanlayici')(O);
 require('./sunucu/goruntu')(O);
 require('./sunucu/tasima')(O);
+require('./sunucu/guncelle')(O);
 O.ajanlariTara();
 O.kurtar();
 setInterval(() => { O.ajanlariTara(); O.yayinla(); }, 5000); // ajan dosyası eklenip silinirse ofis kendiliğinden güncellenir
