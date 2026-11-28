@@ -24,6 +24,13 @@ module.exports = function kancalarKur(O) {
     const c = isNo && O.is(isNo);
     if (!c || c.durum !== 'calisiyor') return coz(izinVer()); // ofisin işi değil: Claude Code'un kendi izin sistemi geçerli
     const arac = p.tool_name;
+    // Duraklatılmış çalışana iş verilemez (yönetici yanlışlıkla denerse)
+    if (arac === 'Task' || arac === 'Agent') {
+      const kod = (p.tool_input || {}).subagent_type;
+      const hedef = kod && O.ajanKodla(c.proje_id, kod);
+      const a = hedef && O.ajan(hedef);
+      if (a && a.duraklatildi) return coz(reddet(`${a.ad} duraklatılmış; ona iş verilemez. İşi başka bir çalışana ver veya Mehmet'e bildir.`));
+    }
     const grup = grupOf(arac);
     if (!grup) return coz(izinVer());
     const pid = c.proje_id;

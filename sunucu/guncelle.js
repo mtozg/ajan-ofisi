@@ -19,7 +19,7 @@ module.exports = function guncelleKur(O) {
   async function projeGuncelle(p) {
     if (!p.klasor || !fs.existsSync(path.join(p.klasor, '.git'))) return { durum: 'git-yok' };
     if (db.bir("SELECT 1 FROM calistirmalar WHERE proje_id=? AND durum IN ('calisiyor','duraklatildi')", p.id)) return { durum: 'calisiyor' };
-    const st = await git(p.klasor, ['status', '--porcelain']);
+    const st = await git(p.klasor, ['status', '--porcelain', '--untracked-files=no']);
     if (!st.ok) return { durum: 'hata', mesaj: st.err };
     if (st.out) return uyar(p, 'degisiklik', 'Güncellenmedi: ' + p.ad, 'Bu bilgisayarda kaydedilmemiş değişiklikler var. Önce onları gönder (push) veya geri al.');
     const up = await git(p.klasor, ['rev-parse', '--abbrev-ref', '@{u}']);
