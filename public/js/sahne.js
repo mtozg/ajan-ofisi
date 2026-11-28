@@ -49,6 +49,49 @@ const controls = new OrbitControls(camera, labelR.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI / 2.4;
 controls.minZoom = 0.6; controls.maxZoom = 5;
+// Gezinme: tek parmak / sol tık sürükle = ofiste kaydır; iki parmak = yakınlaştır + döndür; sağ tık sürükle = döndür
+controls.screenSpacePanning = false;
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+controls.panSpeed = 1.1;
+const SINIR = { x0: -22, x1: 22, z0: -16, z1: 16 }; // kamera binanın dışına kaçmasın
+function sinirla() {
+  const t = controls.target, x = Math.min(SINIR.x1, Math.max(SINIR.x0, t.x)), z = Math.min(SINIR.z1, Math.max(SINIR.z0, t.z));
+  if (x !== t.x || z !== t.z) { const d = new THREE.Vector3(x - t.x, 0, z - t.z); t.add(d); camera.position.add(d); }
+}
+// Klavye: ok tuşları / WASD = kaydır, + / - = yakınlaştır, Q / E = döndür
+const tuslar = new Set();
+const yaziyor = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable); };
+const GEZ = ['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','q','e','+','=','-','_'];
+addEventListener('keydown', e => {
+  if (yaziyor() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(); if (!GEZ.includes(k)) return;
+  tuslar.add(k); focus = null; e.preventDefault();
+});
+addEventListener('keyup', e => { tuslar.delete(e.key.toLowerCase()); if (!tuslar.size) { clearTimeout(kayitZaman); kayitZaman = setTimeout(kameraKaydet, 600); } });
+addEventListener('blur', () => tuslar.clear());
+function gez(ileri, sag, dt) {
+  const f = controls.target.clone().sub(camera.position).setY(0).normalize();
+  const r = new THREE.Vector3(-f.z, 0, f.x);
+  const hiz = 22 / camera.zoom * dt;
+  const d = f.multiplyScalar(ileri * hiz).add(r.multiplyScalar(sag * hiz));
+  controls.target.add(d); camera.position.add(d);
+}
+function yakinlas(kat) { camera.zoom = Math.min(controls.maxZoom, Math.max(controls.minZoom, camera.zoom * kat)); camera.updateProjectionMatrix(); }
+function dondur(aci) {
+  const o = camera.position.clone().sub(controls.target);
+  o.applyAxisAngle(new THREE.Vector3(0, 1, 0), aci); camera.position.copy(controls.target).add(o);
+}
+function klavyeAdim(dt) {
+  if (!tuslar.size) return;
+  const h = k => tuslar.has(k) ? 1 : 0;
+  const ileri = h('arrowup') + h('w') - h('arrowdown') - h('s'), sag = h('arrowright') + h('d') - h('arrowleft') - h('a');
+  if (ileri || sag) gez(ileri, sag, dt);
+  if (h('+') || h('=')) yakinlas(1 + dt * 1.6);
+  if (h('-') || h('_')) yakinlas(1 - dt * 1.4);
+  if (h('q')) dondur(dt * 1.4);
+  if (h('e')) dondur(-dt * 1.4);
+}
 
 let homeTarget = new THREE.Vector3(0, 1.5, 0), homeZoom = 1;
 function resetView() {
@@ -670,7 +713,9 @@ function tick() {
     if (camera.zoom < focusZoom - .01) { camera.zoom += (focusZoom - camera.zoom) * .08; camera.updateProjectionMatrix(); }
     if (delta.length() < .002) { focus = null; kameraKaydet(); }
   }
+  klavyeAdim(dt);
   controls.update();
+  sinirla();
   renderer.render(scene, camera); labelR.render(scene, camera);
   if (++frame % 6 === 0) declutter();
   requestAnimationFrame(tick);
@@ -679,6 +724,8 @@ tick();
 
 return {
   guncelle,
+  yakinlas(kat) { focus = null; yakinlas(kat); kameraKaydet(); },
+  dondur(aci) { focus = null; dondur(aci); kameraKaydet(); },
   odakla(s, zoom) {
     const p = odakNoktasi(s); if (!p) return;
     focusZoom = zoom || (isMobile() ? 1.9 : 1.4);

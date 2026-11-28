@@ -83,6 +83,11 @@ body.deneme #ust{top:calc(env(safe-area-inset-top) + 26px)}
 #nav .say{top:0;right:calc(50% - 22px);border-color:#0f172a}
 
 /* ---- panel ---- */
+#gezinme{position:fixed;z-index:5;right:10px;bottom:calc(var(--alt) + 150px);display:flex;flex-direction:column;gap:6px}
+#gezinme button{width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(15,23,42,.18);font-size:18px;font-weight:700;color:#0f172a;cursor:pointer;touch-action:manipulation}
+#gezinme button:active{transform:scale(.94)}
+body.panel-acik #gezinme{display:none}
+@media (max-width:759px){ #gezinme [data-gez=sol],#gezinme [data-gez=sag]{display:none} #gezinme button{width:36px;height:36px;font-size:16px} }
 #panel{position:fixed;z-index:7;left:0;right:0;bottom:0;height:min(64vh,640px);background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.25);display:flex;flex-direction:column;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1),height .25s;overflow:hidden;padding-bottom:var(--alt)}
 body.panel-acik #panel{transform:none}
 body.panel-buyuk #panel{height:calc(100% - env(safe-area-inset-top) - 30px)}
@@ -229,6 +234,8 @@ code.kucuk{font-size:11px;display:block;margin-top:6px}
   #nav .say{right:6px}
   #panel{left:auto;right:12px;top:calc(env(safe-area-inset-top) + 12px);bottom:12px;height:auto;width:410px;border-radius:20px;transform:translateX(110%);box-shadow:0 12px 40px rgba(15,23,42,.22)}
   body.panel-acik #alt{display:flex}
+  #gezinme{bottom:16px;right:14px}
+  body.panel-acik #gezinme{display:flex;right:436px}
   body.panel-buyuk #panel{height:auto;width:min(640px,calc(100% - 100px))}
   #panelTutamak{display:none}
   #panelBas{padding-top:14px}
@@ -254,6 +261,13 @@ code.kucuk{font-size:11px;display:block;margin-top:6px}
 <button id="onayHap" hidden>⚠️ <b>0</b> onay bekliyor</button>
 <div id="baglanti" hidden>Bağlantı koptu…</div>
 
+<div id="gezinme" aria-label="Görünüm">
+  <button data-gez="yakin" title="Yakınlaştır (+)">+</button>
+  <button data-gez="uzak" title="Uzaklaştır (−)">−</button>
+  <button data-gez="sol" title="Döndür (Q)">⟲</button>
+  <button data-gez="sag" title="Döndür (E)">⟳</button>
+  <button data-gez="ev" title="Başa dön">🎯</button>
+</div>
 <div id="alt">
   <form id="komutForm" autocomplete="off">
     <div id="komutCip" hidden><span></span><button type="button" aria-label="Seçimi kaldır">×</button></div>

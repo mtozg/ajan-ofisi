@@ -854,6 +854,10 @@ $('#zil').onclick = () => ac('bildirimler', null, true);
 $('#onayHap').onclick = () => ac('onaylar', null, true);
 $('#panelKapat').onclick = paneliKapat;
 $('#panelGeri').onclick = geri;
+$('#gezinme').onclick = e => {
+  const g = e.target.closest('[data-gez]'); if (!g) return;
+  ({ yakin: () => sahne.yakinlas(1.25), uzak: () => sahne.yakinlas(0.8), sol: () => sahne.dondur(Math.PI / 8), sag: () => sahne.dondur(-Math.PI / 8), ev: () => sahne.sifirla() })[g.dataset.gez]();
+};
 $('#panelTutamak').onclick = () => document.body.classList.toggle('panel-buyuk');
 // Telefonda paneli aşağı çekerek kapat
 (() => {

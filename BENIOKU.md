@@ -80,6 +80,12 @@ Onay bekleyen iş, hata veya biten iş olduğunda telefonuna bildirim gelsin ist
 - **Menü:** Komuta merkezi (tüm projeler), projeler, departmanlar, Genel Yönetici, bildirimler, proje ayarları, telefona bağlama.
 - **Alttaki yazı kutusu:** Yöneticiye ne istediğini yaz. Önce bir kişiye veya odaya dokunursan iş doğrudan ona gider.
 
+### Ofiste gezinmek
+- **Dokunmatik:** tek parmakla sürükle = kaydır, iki parmakla sıkıştır = yakınlaştır / döndür.
+- **Fare:** sol tıkla sürükle = kaydır, tekerlek = yakınlaştır, sağ tıkla sürükle = döndür.
+- **Klavye:** ok tuşları veya W A S D = kaydır, + / − = yakınlaştır, Q / E = döndür.
+- Sağdaki butonlar: + / − yakınlaştır, ⟲ ⟳ döndür, 🎯 başa dön.
+
 ### Kişilerin durumları
 | Görünüm | Anlamı |
 |---|---|
