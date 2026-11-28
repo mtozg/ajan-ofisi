@@ -114,12 +114,12 @@ module.exports = function islerKur(O) {
     const hedefAjan = c.hedef ? O.ajan(c.hedef) : null;
     if (c.devam) return 'Ofis sunucusu yeniden başladı ya da iş duraklatılmıştı. Kaldığın yerden devam et; aynı kurallar ve aynı çıktı biçimiyle sonucu ver.';
     if (c.tur === 'plan') {
-      return T.komutPlani({ metin: c.talimat, projeler: O.projeler(), proje: p, ajanlar: ajanlar.map(a => ({ id: a.id, ad: a.ad, rol: a.rol, aciklama: a.aciklama, departman: a.departman })), departmanlar: O.departmanlar(p.id), sablonlar: O.SABLONLAR, baglam: c.ayar.baglam });
+      return T.komutPlani({ metin: c.talimat, projeler: O.projeler(), proje: p, ajanlar: ajanlar.map(a => ({ id: a.id, ad: a.ad, rol: a.rol, aciklama: a.aciklama, departman: a.departman })), departmanlar: O.departmanlar(p.id), sablonlar: O.SABLONLAR, baglam: c.ayar.baglam, durum: O.projeDurumOzeti ? O.projeDurumOzeti(p.id) : '', hafiza: O.projeHafizasi(p.id, c.id) });
     }
     if (c.tur === 'ozet') return T.toplantiOzeti({ proje: p, amac: c.ayar.amac || c.talimat, katkilar: c.ayar.onceki || '(katkı yok)', ajanlar });
     let talimat = c.talimat;
     if (c.ayar.not) talimat += '\n\nKULLANICININ DÜZELTME NOTU (önceki sonucu buna göre düzelt):\n' + c.ayar.not;
-    return T.yonetici({ proje: p, ajanlar, tur: c.tur === 'toplanti' ? 'toplanti' : c.tur === 'rapor' ? 'rapor' : 'gorev', talimat, hedef: hedefAjan && hedefAjan.kod, hedefler: c.ayar.hedefler, onceki: c.ayar.onceki, hafiza: O.projeHafizasi(p.id, c.id) });
+    return T.yonetici({ proje: p, ajanlar, tur: c.tur === 'toplanti' ? 'toplanti' : c.tur === 'rapor' ? 'rapor' : 'gorev', talimat, hedef: hedefAjan && hedefAjan.kod, hedefler: c.ayar.hedefler, onceki: c.ayar.onceki, hafiza: O.projeHafizasi(p.id, c.id), durum: O.projeDurumOzeti ? O.projeDurumOzeti(p.id) : '' });
   }
 
   function izinListeleri(pid, ajanlar, tur) {
@@ -210,7 +210,7 @@ module.exports = function islerKur(O) {
 
     if (r.durum === 'tamam') {
       Object.assign(ch, { durum: 'hazir', sonuc: r.sonuc, hata: '' });
-      if (c.tur === 'plan') { const plan = planCoz(r.sonuc, c.talimat); ch.ayar = { ...c.ayar, plan }; ch.sonuc = planMetni(plan); }
+      if (c.tur === 'plan') { const plan = planCoz(r.sonuc, c.talimat); const sadeceCevap = plan.adimlar.every(a => a.islem === 'cevap'); ch.ayar = { ...c.ayar, plan, ...(sadeceCevap ? { uygulandi: now(), cevap: true } : {}) }; ch.sonuc = planMetni(plan); }
       isYaz(id, ch); anaDurum('bitti');
       O.olay(pid, 'main', 'rapor', (c.tur === 'plan' ? '🧭 Plan hazır: ' : '📋 Hazır: ') + c.ad, { calistirma: id });
       if (!c.gorev_id) O.bildir(pid, 'tamam', (c.tur === 'plan' ? 'Komut planı hazır: ' : 'Hazır: ') + c.ad, short(r.sonuc, 200), { proje: pid, is: id });
@@ -302,8 +302,10 @@ module.exports = function islerKur(O) {
     plan.adimlar = plan.adimlar.filter(a => a && typeof a.islem === 'string').slice(0, 20);
     return plan;
   }
-  const ISLEM_ADI = { ajan_ekle: '👤 Çalışan ekle', proje_olustur: '🏗️ Proje oluştur', gorev: '📌 Görev', toplanti: '🤝 Toplantı', ofis_raporu: '📊 Ofis raporu', talimat: '💬 Talimat' };
+  const ISLEM_ADI = { ajan_ekle: '👤 Çalışan ekle', proje_olustur: '🏗️ Proje oluştur', gorev: '📌 Görev', toplanti: '🤝 Toplantı', ofis_raporu: '📊 Ofis raporu', talimat: '💬 Talimat', cevap: '💬 Cevap' };
   function planMetni(plan) {
+    const cevaplar = plan.adimlar.filter(a => a.islem === 'cevap');
+    if (cevaplar.length && cevaplar.length === plan.adimlar.length) return cevaplar.map(a => String(a.metin || '')).join('\n\n');
     return ['# 🧭 Komut planı', '', plan.ozet || '', '', ...plan.adimlar.map((a, i) => `${i + 1}. **${ISLEM_ADI[a.islem] || a.islem}** — ${short(a.baslik || a.ad || a.metin || a.amac || a.periyot || '', 120)}`), '', '_Uygulamak için "Planı uygula" düğmesine bas._'].join('\n');
   }
   O.komut = ({ proje, metin, ajan, departman }) => {
@@ -329,6 +331,7 @@ module.exports = function islerKur(O) {
         else if (a.islem === 'toplanti') { const x = O.toplantiBaslat({ proje: pid, katilimcilar: a.katilimcilar, amac: a.amac }); sonuc.push(`✅ Toplantı başladı: ${x.ad}`); }
         else if (a.islem === 'ofis_raporu') { const x = O.isOlustur({ proje: pid, tur: 'ofis', ad: 'Ofis raporu', periyot: a.periyot, kaynak: 'komut' }); sonuc.push(`✅ Rapor hazır|${x.id}`); }
         else if (a.islem === 'talimat') { const x = O.isOlustur({ proje: pid, tur: 'gorev', talimat: a.metin || c.talimat, hedef: a.hedef && O.ajan(a.hedef) ? a.hedef : '', kaynak: 'komut' }); sonuc.push(`✅ Talimat verildi|${x.id}`); }
+        else if (a.islem === 'cevap') sonuc.push('💬 ' + short(a.metin, 200));
         else sonuc.push('⚠️ Bilinmeyen işlem atlandı: ' + a.islem);
       } catch (e) { sonuc.push(`❌ ${ISLEM_ADI[a.islem] || a.islem}: ${e.message}`); }
     }

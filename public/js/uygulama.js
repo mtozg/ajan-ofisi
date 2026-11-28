@@ -642,11 +642,33 @@ PANEL.bildirimler = {
 // ---------- Onaylar ----------
 PANEL.onaylar = {
   nav: 'onay',
-  ciz() {
-    return {
-      baslik: '⚠️ Onay bekleyenler', alt: 'Riskli işlemler senin iznini bekler',
-      govde: V.onaylar.map(onayKarti).join('') || bos('Bekleyen onay yok. 👍') + (V.gorevler.some(g => g.durum === 'inceleme') ? `<h4>İncelemeni bekleyen görevler</h4>${V.gorevler.filter(g => g.durum === 'inceleme').map(gorevSatiri).join('')}` : ''),
+  yukle: () => api(`/api/proje/${V.proje.id}/teslimler`).catch(() => null),
+  ciz(u) {
+    if (!u.sekme) u.sekme = u.arg === 'github' ? 'github' : 'izin';
+    const s = u.sekme;
+    const t = u.veri || {};
+    const ust = { baslik: '⚠️ Onay bekleyenler', alt: s === 'github' ? 'GitHub\'da birleştirilmeyi bekleyen işler' : 'Riskli işlemler senin iznini bekler', sekmeler: [['izin', 'İzinler' + (V.onaylar.length ? ` (${V.onaylar.length})` : '')], ['github', '📦 GitHub' + (t.dallar && t.dallar.length ? ` (${t.dallar.length})` : '')]] };
+    if (s === 'izin') {
+      ust.govde = V.onaylar.map(onayKarti).join('') || bos('Bekleyen onay yok. 👍') + (V.gorevler.some(g => g.durum === 'inceleme') ? `<h4>İncelemeni bekleyen görevler</h4>${V.gorevler.filter(g => g.durum === 'inceleme').map(gorevSatiri).join('')}` : '');
+      return ust;
+    }
+    if (!u.veri) { ust.govde = bos('Yükleniyor…'); return ust; }
+    if (!t.git) { ust.govde = bos('Bu projenin klasörü bir GitHub projesi değil. Proje ayarlarından GitHub\'dan indirdiğin klasörü seç.'); return ust; }
+    const ana = String(t.ana || 'origin/main').replace(/^origin\//, '');
+    const kartDal = d => {
+      const gorsel = y => `/api/proje/${encodeURIComponent(V.proje.id)}/gorsel?dal=${encodeURIComponent(d.dal)}&yol=${encodeURIComponent(y)}`;
+      return kart(`<div class="satir"><div class="sol"><b>${esc(d.ad)}</b><small>${once(d.zaman)} · ${esc(d.konu)}</small></div></div>
+        <div class="mini">${d.commit} değişiklik kaydı · ${d.dosyaSayisi} dosya${d.gorselToplam ? ` · ${d.gorselToplam} görsel` : ''}</div>
+        ${d.gorseller.length ? `<div class="gorseller">${d.gorseller.map(y => `<a href="${gorsel(y)}" target="_blank" rel="noopener" title="${esc(y)}"><img loading="lazy" src="${gorsel(y)}" alt="${esc(y.split('/').pop())}"><span>${esc(y.split('/').pop())}</span></a>`).join('')}</div>` : ''}
+        ${t.github ? `<div class="dugmeler"><a class="b kucuk" href="${esc(t.github)}/compare/${encodeURI(ana)}...${encodeURI(d.ad)}" target="_blank" rel="noopener">GitHub'da aç · birleştir</a></div>` : ''}`);
     };
+    const sinir = Date.now() - 14 * 864e5;
+    const yeni = t.dallar.filter(d => d.zaman >= sinir), eski = t.dallar.filter(d => d.zaman < sinir);
+    ust.govde = `<p class="not">Ana dala (${esc(ana)}) henüz birleştirilmemiş dallar. Görsele dokununca büyür. Onaylamak için "GitHub'da aç" → PR oluştur / birleştir. ${t.zaman ? 'Son kontrol: ' + once(t.zaman) : ''}</p>
+      <button class="b tam" data-act="teslimYenile">🔄 GitHub'dan yenile</button>
+      ${yeni.map(kartDal).join('') || bos('Son 2 haftada bekleyen dal yok. 👍')}
+      ${eski.length ? `<details><summary>Daha eski ${eski.length} dal</summary>${eski.map(kartDal).join('')}</details>` : ''}`;
+    return ust;
   },
 };
 
@@ -672,7 +694,7 @@ PANEL.telefon = {
 PANEL.menu = {
   nav: 'menu',
   ciz() {
-    const m = [['komuta', '📊', 'Komuta merkezi', 'Tüm projelerin özeti'], ['projeler', '🗂️', 'Projeler', 'Proje değiştir, yeni proje'], ['departmanlar', '🏢', 'Departmanlar', 'Odalar ve ekipler'], ['ajan:main', '★', 'Genel Yönetici', 'Rapor, talimat, zamanlama'], ['toplanti', '🤝', 'Toplantı odası', ''], ['bildirimler', '🔔', 'Bildirimler', V.okunmamis ? V.okunmamis + ' okunmamış' : ''], ['ayarlar', '⚙️', 'Proje ayarları', 'İzinler, klasör, talimat'], ['telefon', '📱', 'Telefona bağla', 'QR kod']];
+    const m = [['komuta', '📊', 'Komuta merkezi', 'Tüm projelerin özeti'], ['projeler', '🗂️', 'Projeler', 'Proje değiştir, yeni proje'], ['departmanlar', '🏢', 'Departmanlar', 'Odalar ve ekipler'], ['ajan:main', '★', 'Genel Yönetici', 'Rapor, talimat, zamanlama'], ['toplanti', '🤝', 'Toplantı odası', ''], ['onaylar:github', '📦', 'GitHub\'da bekleyenler', 'Birleşmeyi bekleyen işler ve görseller'], ['bildirimler', '🔔', 'Bildirimler', V.okunmamis ? V.okunmamis + ' okunmamış' : ''], ['ayarlar', '⚙️', 'Proje ayarları', 'İzinler, klasör, talimat'], ['telefon', '📱', 'Telefona bağla', 'QR kod']];
     return {
       baslik: 'Menü', alt: esc(V.kullanici || ''),
       govde: m.map(([k, i, t, s]) => satir(`<span class="ikon">${i}</span><b>${t}</b>${s ? `<small>${esc(s)}</small>` : ''}`, '›', `data-ac="${k}"`)).join('')
@@ -746,6 +768,7 @@ document.addEventListener('click', async e => {
       case 'isDevam': await api(`/api/is/${id}/devam`, {}); toast('Kaldığı yerden devam ediyor'); yenile(); break;
       case 'isIptal': if (confirm('İş durdurulsun mu?')) { await api(`/api/is/${id}/iptal`, {}); toast('Durduruldu'); yenile(); } break;
       case 'isTekrar': { const c = await api(`/api/is/${id}/tekrar`, {}); toast('Yeniden başladı'); yigin.pop(); ac('is', c.id); break; }
+      case 'teslimYenile': { const u = yigin[yigin.length - 1]; toast('GitHub kontrol ediliyor…'); u.veri = await api(`/api/proje/${V.proje.id}/teslimler?yenile=1`); u.sekme = 'github'; panelCiz(false); break; }
       case 'planUygula': { const r = await api(`/api/is/${id}/uygula`, {}); alert(r.sonuc.map(x => x.split('|')[0]).join('\n')); yenile(); break; }
       case 'adimEkle': { const u = yigin[yigin.length - 1]; const f = t.closest('form'); const eski = formVeri(f); u.adim = (u.adim || 3) + 1; panelCiz(false); const yf = $('#panelGovde form'); for (const [k, v] of Object.entries(eski)) { const el = yf.elements[k]; if (el) el.type === 'checkbox' ? el.checked = v : el.value = v; } break; }
       case 'sablonSec': { const u = yigin[yigin.length - 1]; u.sablon = t.dataset.kod; u.adim2 = true; panelCiz(true); break; }

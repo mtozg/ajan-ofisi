@@ -23,7 +23,7 @@ const CIKTI = {
 };
 
 // Genel Yönetici talimatı (görev, rapor, iş akışı adımı, toplantı katkısı)
-function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiza }) {
+function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiza, durum }) {
   const L = [
     'Sen bu ofisin Genel Yöneticisisin. Görevin sadece yönetmek: işi KENDİN YAPMA.',
     'İşi Task (Agent) aracıyla uygun ajana ver, ajanın sonucunu kontrol et ve kullanıcıya getir.',
@@ -36,6 +36,7 @@ function yonetici({ proje, ajanlar, tur, talimat, hedef, hedefler, onceki, hafiz
     ajanListesi(ajanlar),
     '',
   ];
+  if (durum) L.push(durum);
   if (hafiza) L.push(
     'OFİSİN HAFIZASI — bu projede son yapılan işler (eskiden yeniye). Nerede kaldığımızı buradan bil.',
     'Ajana iş verirken bu işle ilgili önceki sonuçları ve kararları ona da kısaca ilet; ajanlar önceki işleri kendiliğinden hatırlamaz.',
@@ -69,7 +70,7 @@ function toplantiOzeti({ proje, amac, katkilar, ajanlar }) {
 }
 
 // Doğal dil komutunu ofis işlemlerine çeviren plan talimatı (araç kullanmaz)
-function komutPlani({ metin, projeler, proje, ajanlar, departmanlar, sablonlar, baglam }) {
+function komutPlani({ metin, projeler, proje, ajanlar, departmanlar, sablonlar, baglam, durum, hafiza }) {
   return [
     'Sen bir ofis yönetim sisteminin komut çözümleyicisisin. Araç kullanma. Kullanıcının Türkçe komutunu aşağıdaki işlemlere çevir.',
     'SADECE bir JSON nesnesi döndür, başka hiçbir şey yazma.',
@@ -81,7 +82,11 @@ function komutPlani({ metin, projeler, proje, ajanlar, departmanlar, sablonlar, 
     'ROL ŞABLONLARI: ' + sablonlar.map(s => `${s.kod} = ${s.ad}`).join('; '),
     baglam ? 'SEÇİLİ BAĞLAM: ' + baglam : '',
     '',
+    durum ? 'ŞU ANKİ PROJENİN DURUMU:\n' + durum : '',
+    hafiza ? 'OFİSTE SON BİTEN İŞLER:\n' + hafiza : '',
+    '',
     'İŞLEMLER:',
+    '{"islem":"cevap","metin":"Kullanıcının sorusuna doğrudan, kısa ve maddeli Türkçe cevap"}',
     '{"islem":"ajan_ekle","sablon":"şablon-kodu veya boş","ad":"Görünen ad","rol":"Rol","aciklama":"ne iş yapar","proje":"proje-id","departman":"departman adı"}',
     '{"islem":"proje_olustur","ad":"Proje adı","aciklama":"","kategori":"","departmanlar":["Ekip 1","Ekip 2"]}',
     '{"islem":"gorev","proje":"proje-id","ajan":"ajan-id veya boş","departman":"departman-id veya boş","baslik":"","aciklama":"","oncelik":"normal","baslat":true}',
@@ -90,6 +95,8 @@ function komutPlani({ metin, projeler, proje, ajanlar, departmanlar, sablonlar, 
     '{"islem":"talimat","proje":"proje-id","metin":"Genel Yöneticiye verilecek talimat","hedef":"ajan-id veya boş"}',
     '',
     'Bir departmandaki BÜTÜN ajanlara iş verilecekse her ajan için ayrı "gorev" işlemi yaz.',
+    'Kullanıcı bir SORU soruyorsa (en son ne oldu, nerede kaldık, onay bekleyen ne var, durum ne) ve cevap yukarıdaki durum bilgisinde varsa SADECE tek bir "cevap" işlemi yaz. Onay bekleyen dallar varsa adlarını ve ne olduklarını say; görselleri ofisteki "📦 Onay bekleyenler" ekranında görebileceğini söyle. Asla bilgi uydurma; bilgide yoksa "talimat" işlemiyle yöneticiye sor.',
+    '"ofis_raporu" SADECE kullanıcı açıkça "ofis raporu" veya "bugün ofiste kim ne yaptı" isterse kullanılır; proje durumu sorularında kullanma.',
     'Emin olamadığın durumda "talimat" işlemini kullan.',
     'Biçim: {"ozet":"Ne yapılacağının tek cümlelik Türkçe özeti","adimlar":[...]}',
     '',

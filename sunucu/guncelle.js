@@ -47,6 +47,7 @@ module.exports = function guncelleKur(O) {
     const sonuc = [];
     try { for (const p of O.projeler()) { try { sonuc.push({ proje: p.id, ...(await projeGuncelle(p)) }); } catch (e) { sonuc.push({ proje: p.id, durum: 'hata', mesaj: e.message }); } } }
     finally { calisiyor = false; }
+    for (const p of O.projeler()) { try { O.teslimleriYenile && await O.teslimleriYenile(p.id); } catch {} }
     return sonuc;
   };
   setTimeout(O.projeleriGuncelle, 3000);

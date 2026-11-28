@@ -47,14 +47,16 @@ module.exports = function ofisKur({ ROOT, CFG }) {
     if (CFG.hafizaDosyasiKur === false) return false;
     if (['CLAUDE.md', path.join('.claude', 'CLAUDE.md')].some(f => fs.existsSync(path.join(p.klasor, f)))) return false;
     const bugun = new Date().toLocaleDateString('tr-TR');
+    const mevcut = ['docs/DURUM_DEVAM.md', 'docs/DURUM.md', 'DURUM.md', 'docs/ROADMAP.md', 'ROADMAP.md'].find(f => fs.existsSync(path.join(p.klasor, f)));
+    const durumDosyasi = mevcut || 'docs/DURUM.md';
     try {
       fs.writeFileSync(path.join(p.klasor, 'CLAUDE.md'), [
         `# ${p.ad}: Claude için proje hafızası`, '',
         'Bu dosyayı Claude Code her oturumda kendiliğinden okur. Kısa tut; ayrıntı docs/ altındaki belgelerde.', '',
         '## Proje', p.aciklama ? p.aciklama : '(Kısa tanımı buraya yaz: ne işe yarar, nasıl çalışır, nerede yayında.)', '',
-        '## Nerede kaldık? (işe başlamadan oku)', '1. `docs/DURUM.md`: son durum, yapılanlar, sıradaki işler. **Önce bunu oku.**', '',
+        '## Nerede kaldık? (işe başlamadan oku)', `1. \`${durumDosyasi}\`: son durum, yapılanlar, sıradaki işler. **Önce bunu oku.**`, '',
         '## İş bitince (zorunlu)',
-        '- `docs/DURUM.md`\'yi güncelle: tarih, ne yapıldı, hangi dal, sıradaki adım, Mehmet\'ten beklenen karar.',
+        `- \`${durumDosyasi}\`'yi güncelle: tarih, ne yapıldı, hangi dal, sıradaki adım, Mehmet'ten beklenen karar.`,
         '- Kalıcı bir karar alındıysa aşağıdaki "Kurallar" bölümüne ekle.',
         '- Bir sonraki oturum sohbeti göremeyecek; ona lazım olan her şey bu dosyalarda olmalı.', '',
         '## Kurallar',
@@ -63,7 +65,7 @@ module.exports = function ofisKur({ ROOT, CFG }) {
         '- Mehmet ile Türkçe, sade ve kısa konuş; açıklanmamış İngilizce terim kullanma.', '',
       ].join('\n'));
       const docs = path.join(p.klasor, 'docs'), durum = path.join(docs, 'DURUM.md');
-      if (!fs.existsSync(durum)) {
+      if (!mevcut && !fs.existsSync(durum)) {
         fs.mkdirSync(docs, { recursive: true });
         fs.writeFileSync(durum, [
           `# ${p.ad}: durum ve devam notu`, '',

@@ -148,6 +148,13 @@ PC kapalıyken telefondaki Claude Code ile bir projede çalışıp değişikliğ
 ### Ofisi güncellemek
 Ofis klasöründeki **GUNCELLE.bat**'a çift tıkla. Ofisi durdurur, GitHub'dan son sürümü alır ve tekrar açar. Ayarların (ayarlar.json) ve verilerin (veri klasörü) korunur. Git kurulu olmalı.
 
+### GitHub'da onay bekleyenler (görseller dahil)
+**Menü → 📦 GitHub'da bekleyenler** (veya **Onaylar → 📦 GitHub** sekmesi): projenin GitHub'ında ana dala henüz birleştirilmemiş tüm dalları gösterir; en yeniler üstte, 2 haftadan eskiler kapalı.
+- Her dalda: son değişiklik, kaç dosya değişti ve içindeki **görseller** (önce son teslimin görselleri). Görsele dokununca büyür.
+- **GitHub'da aç · birleştir** ile PR'ı açıp onaylarsın.
+- Yapay zekâ kullanmaz, kota harcamaz. 15 dakikada bir kendiliğinden yenilenir; **🔄 GitHub'dan yenile** ile hemen kontrol edersin.
+- Yönetici de bu listeyi ve projenin durum dosyasını (GitHub'daki ana daldan) her işte görür; "en son ne oldu, ne bekliyor" sorularına buna göre cevap verir.
+
 ### Ofisin hafızası
 Claude her işe sıfırdan başlar; önceki işleri kendiliğinden hatırlamaz. Bu yüzden ofis, her yeni işte yöneticiye o projede son biten 8 işin kısa özetini verir. Yönetici de ilgili kısmı çalışana iletir.
 - Kalıcı bilgiler proje klasöründeki dosyalarda durur. Ofise klasörlü yeni bir proje eklediğinde, klasörde CLAUDE.md yoksa ofis kendisi kurar: **CLAUDE.md** (Claude her oturumda kendiliğinden okur) ve **docs/DURUM.md** (son durum ve iş günlüğü). Var olan dosyalara dokunmaz.
