@@ -126,7 +126,9 @@ const sph = (p, r, c, x, y, z, o = {}) => mesh(p, geo(`s${r}`, () => new THREE.S
 const cap = (p, r, l, c, x, y, z, o = {}) => mesh(p, geo(`k${r}|${l}`, () => new THREE.CapsuleGeometry(r, l, 6, 14)), mat(c, o.m), x, y, z, o);
 const group = (p, x = 0, y = 0, z = 0, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
 const glassMat = new THREE.MeshStandardMaterial({ color:'#cfe9ff', transparent:true, opacity:.2, roughness:.05, metalness:.1, depthWrite:false });
-const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+// Sabit tohumlu rastgele sayı: ofis her yeniden kurulduğunda ağaçlar, süsler aynı yerde kalsın (titreşip yer değiştirmesin)
+let tohum = 7;
+const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
 
 /* ---------- ekran ve durum simgeleri ---------- */
 function canvasTex(draw, w = 256, h = 144) {
@@ -487,6 +489,7 @@ function yilbasi(p, zMin, zMax, W) {
 }
 
 function build(y) {
+  tohum = 7;
   if (world) { world.traverse(o => { if (o.isCSS2DObject && o.element.parentNode) o.element.remove(); }); scene.remove(world); }
   world = new THREE.Group(); scene.add(world);
   clickable.length = 0; odalar = [];
