@@ -671,7 +671,7 @@ PANEL.ozet = {
   },
   ciz(u) {
     const o = u.veri;
-    const ust = { baslik: '📋 İşler', alt: `${esc(V.proje.ad)} · son ${ozetSaat >= 48 ? ozetSaat / 24 + ' gün' : ozetSaat + ' saat'}${o.kullanim ? ` · ${o.kullanim.is} iş · ${tok(o.kullanim.token)} token` : ''}` };
+    const ust = { baslik: '📋 İşler', alt: `${esc(V.proje.ad)} · son ${ozetSaat >= 48 ? ozetSaat / 24 + ' gün' : ozetSaat + ' saat'}${o && o.kullanim ? ` · ${o.kullanim.is} iş · ${tok(o.kullanim.token)} token` : ''}` };
     if (!o) { ust.govde = bos('Yükleniyor…'); return ust; }
     // Açıkken 20 sn'de bir sessizce tazele
     if (!u.tazeleniyor && Date.now() - (o.zaman || 0) > 20000) { u.tazeleniyor = true; PANEL.ozet.yukle().then(v => { if (v) u.veri = v; u.tazeleniyor = false; if (yigin[yigin.length - 1] === u) panelCiz(false); }).catch(() => { u.tazeleniyor = false; }); }
