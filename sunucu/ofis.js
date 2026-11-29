@@ -423,6 +423,8 @@ module.exports = function ofisKur({ ROOT, CFG }) {
 
   /* ---------------- bildirimler ---------------- */
   O.bildir = (pid, tur, baslik, metin = '', hedef = {}) => {
+    // Zil sadece senden bir şey beklenen ya da ters giden durumlar için çalar; "bitti" ve raporlar İşler ekranında görünür
+    if (CFG.tumBildirimler !== true && ['tamam', 'rapor', 'bilgi'].includes(tur)) { O.yayinla(); return; }
     db.ekle('bildirimler', { proje_id: pid, tur, baslik: short(baslik, 120), metin: short(metin, 400), hedef: JSON.stringify(hedef), okundu: 0, zaman: now() });
     O.yayinla();
     // İsteğe bağlı telefon bildirimi (ntfy uygulaması): ayarlar.json → ntfyKonu

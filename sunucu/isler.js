@@ -223,7 +223,12 @@ module.exports = function islerKur(O) {
       isYaz(id, ch); anaDurum('bitti');
       O.olay(pid, 'main', 'rapor', (c.tur === 'plan' ? '🧭 Plan hazır: ' : '📋 Hazır: ') + c.ad, { calistirma: id });
       if (otomatik) setImmediate(() => { try { O.planUygula(id); } catch (e) { O.bildir(pid, 'hata', 'Komut uygulanamadı: ' + c.ad, e.message, { proje: pid, is: id }); } });
-      else if (!c.gorev_id) O.bildir(pid, 'tamam', (c.tur !== 'plan' ? 'Bitti: ' : ch.ayar && ch.ayar.cevap ? 'Cevap: ' : 'Onayını bekleyen plan: ') + c.ad, short(ch.sonuc, 200), { proje: pid, is: id });
+      else if (!c.gorev_id) {
+        const beklenen = String(ch.sonuc || '').split('\n').find(x => /SENDEN BEKLENEN\s*:/i.test(x));
+        if (c.tur === 'plan' && !(ch.ayar && ch.ayar.cevap)) O.bildir(pid, 'inceleme', 'Onayını bekleyen plan: ' + c.ad, short(ch.sonuc, 200), { proje: pid, is: id });
+        else if (beklenen) O.bildir(pid, 'inceleme', 'Senden bekleniyor: ' + short(beklenen.replace(/^.*SENDEN BEKLENEN\s*:\s*/i, '').replace(/[*_`]/g, ''), 110), c.ad, { proje: pid, is: id });
+        else if (c.tur !== 'plan') O.bildir(pid, 'tamam', 'Bitti: ' + c.ad, short(ch.sonuc, 200), { proje: pid, is: id });
+      }
     } else if (r.durum === 'duraklatildi') {
       isYaz(id, { ...ch, durum: 'duraklatildi', bitis: null }); anaDurum('bos');
       O.olay(pid, 'main', 'oturum', '⏸️ Duraklatıldı: ' + c.ad, { calistirma: id });
@@ -354,7 +359,7 @@ module.exports = function islerKur(O) {
   /* ================= Özet: kim ne yaptı, ne bitti, senden ne bekleniyor ================= */
   const kisaOzet = (t, n = 300) => {
     const satirlar = String(t || '').replace(/```[\s\S]*?```/g, ' ').split('\n')
-      .filter(x => !/^\s*#/.test(x))
+      .filter(x => !/^\s*#/.test(x) && !/SENDEN BEKLENEN\s*:/i.test(x))
       .map(x => x.replace(/^[#>*\-\s\d.)]+/, '').replace(/[*_`|]/g, '').trim())
       .filter(x => x && !/^(kim ne yaptı|ölçümler|ayrıntı|not:?)$/i.test(x) && !/^[-:| ]+$/.test(x));
     return short(satirlar.slice(0, 3).join(' · '), n);
