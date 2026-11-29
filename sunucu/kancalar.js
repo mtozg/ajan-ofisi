@@ -47,7 +47,10 @@ module.exports = function kancalarKur(O) {
     const izinliKlasorler = [proje.klasor || CFG.calismaKlasoru, ...proje.ek_klasorler, path.join(os.homedir(), '.claude')].filter(Boolean);
     for (const y of yollar(arac, girdi)) {
       const tam = path.isAbsolute(y) ? y : path.join(proje.klasor || CFG.calismaKlasoru, y);
-      if (!izinliKlasorler.some(k => O.yolIcinde(tam, k))) {
+      // Aynı projenin ayrı çalışma klasörleri (git worktree: ../<proje>-<iş>) de projenin parçası sayılır
+      const kok = proje.klasor && path.resolve(proje.klasor), ust = kok && path.dirname(kok);
+      const ciftKlasor = kok && path.dirname(path.resolve(tam)) !== ust && (() => { const r = path.relative(ust, path.resolve(tam)).split(path.sep)[0]; return r && !r.startsWith('..') && r.startsWith(path.basename(kok) + '-'); })();
+      if (!ciftKlasor && !izinliKlasorler.some(k => O.yolIcinde(tam, k))) {
         kaydet(c, ajanId, arac, girdi, 'red', 'Proje klasörü dışında: ' + y);
         return coz(reddet(`Bu iş "${proje.ad}" projesine ait. Proje klasörü dışındaki dosyalara erişim izni yok: ${y}`));
       }

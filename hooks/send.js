@@ -23,6 +23,10 @@ process.stdin.on('end', async () => {
       if (k && k.karar === 'red') {
         process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: k.neden || 'Ofis bu işleme izin vermedi.' } }));
       }
+      // Bağlı uygulama (MCP) araçları ofisin izin listesine joker ile yazılamıyor; ofis izin verdiyse burada açıkça izin ver
+      else if (ofisIsi && k && k.karar === 'serbest' && /^mcp__/.test(p.tool_name || '')) {
+        process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', permissionDecisionReason: 'Ofis izin verdi.' } }));
+      }
     } catch {
       // Ofisin işi ama sunucuya ulaşılamıyor: güvenli taraf, riskli adımı durdur
       if (ofisIsi && /^(Write|Edit|MultiEdit|NotebookEdit|Bash)$|^mcp__/.test(p.tool_name || '')) {
