@@ -682,11 +682,17 @@ PANEL.ozet = {
     // Senden beklenen: izinler (canlı, tüm projeler) + yöneticinin soruları + planlar + birleştirilecek dallar (görselleriyle)
     const t = o.teslim || {}, dallar = (t.dallar || []);
     const yeniDal = dallar.filter(d => d.zaman >= sinir), eskiDal = dallar.filter(d => d.zaman < sinir);
-    const digerBek = o.bekleyen.filter(b => b.tur !== 'izin' && b.tur !== 'dal').map(b => kart(`<div class="satir" ${b.tur === 'gorev' ? `data-ac="gorev" data-id="${b.id}"` : `data-ac="is" data-id="${b.id}"`}><div class="sol"><b>${esc(b.ad)}</b><small>${once(b.zaman)}${b.ozet && b.tur === 'is' ? ' · ' + esc(b.ozet) : ''}</small></div><div class="sag">›</div></div>${b.ozet && b.tur !== 'is' ? `<div class="ozetmetin">${esc(b.ozet)}</div>` : ''}${b.tur === 'is' ? `<div class="dugmeler"><button class="b kucuk" data-act="beklenenKapat" data-id="${b.id}">✓ Hallettim</button></div>` : ''}`, 'class="kart onay"'));
+    const y = o.yerel || { gorseller: [] };
+    // "görsellere bak" diyen bekleyen işin yanına PC'deki yeni görselleri koy (GitHub'a gönderilmemiş olabilir)
+    const gorselEk = b => {
+      if (!/g[öo]rsel|foto|[öo]nizleme|render|resim|png|ekran g[öo]r/i.test((b.ad || '') + ' ' + (b.ozet || '')) || !y.gorseller.length) return '';
+      const yakin = y.gorseller.filter(g => g.zaman >= (b.zaman || 0) - 12 * 3600e3).slice(0, 8);
+      return yakin.length ? `<details class="dalnot" open><summary>🖼️ Bu PC'deki ilgili görseller (${yakin.length})</summary>${pcGorselKartlari({ gorseller: yakin })}</details>` : '';
+    };
+    const digerBek = o.bekleyen.filter(b => b.tur !== 'izin' && b.tur !== 'dal').map(b => kart(`<div class="satir" ${b.tur === 'gorev' ? `data-ac="gorev" data-id="${b.id}"` : `data-ac="is" data-id="${b.id}"`}><div class="sol"><b>${esc(b.ad)}</b><small>${once(b.zaman)}${b.ozet && b.tur === 'is' ? ' · ' + esc(b.ozet) : ''}</small></div><div class="sag">›</div></div>${b.ozet && b.tur !== 'is' ? `<div class="ozetmetin">${esc(b.ozet)}</div>` : ''}${gorselEk(b)}${b.tur === 'is' ? `<div class="dugmeler"><button class="b kucuk" data-act="beklenenKapat" data-id="${b.id}">✓ Hallettim</button></div>` : ''}`, 'class="kart onay"'));
     const bekSay = V.onaylar.length + digerBek.length + yeniDal.length;
     const bek = V.onaylar.map(onayKarti).join('') + digerBek.join('') + yeniDal.map(d => dalKarti(t, d, true)).join('');
     const kisi = Object.entries(o.kisiler || {});
-    const y = o.yerel || { gorseller: [] };
     ust.govde = `${sure}
       <h4>⚠️ Senden beklenen${bekSay ? ` (${bekSay})` : ''}</h4>${bek || bos('Senden beklenen bir şey yok. 👍')}
       <h4>⏳ Şu an</h4>${o.calisiyor.map(x => isKart(x, x.durum === 'sirada' ? '🕒' : x.durum === 'duraklatildi' ? '⏸️' : '🟢')).join('') || bos('Şu an çalışan yok.')}
@@ -695,7 +701,7 @@ PANEL.ozet = {
       ${o.cevaplar.length ? `<h4>💬 Son cevaplar</h4>${o.cevaplar.map(c => kart(`<div class="satir" data-ac="is" data-id="${c.id}"><div class="sol"><b>${esc(c.ad)}</b><small>${once(c.zaman)}</small></div><div class="sag">›</div></div><div class="ozetmetin">${esc(c.ozet)}</div>`)).join('')}` : ''}
       ${githubBolum(o.github, t)}
       <h4>🗂️ Diğer</h4>
-      <details><summary>🖼️ Bu PC'de yeni oluşan görseller (${y.gorseller.length})</summary>${pcGorselKartlari(y)}<button class="b tam" data-act="ozetYenile">🔄 Yenile</button></details>
+      <details${y.gorseller.some(g => g.zaman > Date.now() - 864e5) ? ' open' : ''}><summary>🖼️ Bu PC'de yeni oluşan görseller (${y.gorseller.length})</summary>${pcGorselKartlari(y)}<button class="b tam" data-act="ozetYenile">🔄 Yenile</button></details>
       ${eskiDal.length ? `<details><summary>📦 Daha eski, birleşmemiş dallar (${eskiDal.length})</summary>${eskiDal.map(d => dalKarti(t, d)).join('')}</details>` : ''}
       <button class="b tam" data-act="teslimYenileOzet">🔄 GitHub'ı şimdi kontrol et</button>`;
     return ust;
