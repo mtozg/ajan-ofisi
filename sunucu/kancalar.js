@@ -30,6 +30,11 @@ module.exports = function kancalarKur(O) {
       const hedef = kod && O.ajanKodla(c.proje_id, kod);
       const a = hedef && O.ajan(hedef);
       if (a && a.duraklatildi) return coz(reddet(`${a.ad} duraklatılmış; ona iş verilemez. İşi başka bir çalışana ver veya Mehmet'e bildir.`));
+      // Projenin kendi çalışanları varken Claude'un hazır ajanlarına (general-purpose, Explore…) iş verilmez
+      if (!p.agent_type && (!a || a.kapsam === 'yerlesik')) {
+        const ekip = O.projeAjanlari(c.proje_id).filter(x => x.durum === 'aktif' && !x.duraklatildi && x.kapsam !== 'yerlesik');
+        if (ekip.length) return coz(reddet(`"${kod || 'belirtilmemiş'}" bu projenin çalışanı değil. İşi şu çalışanlardan birine ver (subagent_type olarak kodu yaz): ${ekip.map(x => `${x.kod} (${x.ad})`).join(', ')}.`));
+      }
     }
     const grup = grupOf(arac);
     if (!grup) return coz(izinVer());

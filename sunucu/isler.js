@@ -139,7 +139,7 @@ module.exports = function islerKur(O) {
     const p = O.proje(c.proje_id);
     const calistirici = O.calistiricilar[c.calistirici];
     if (!calistirici) return bitir(c.id, { durum: 'hata', hata: 'Çalıştırıcı bulunamadı: ' + c.calistirici });
-    const ajanlar = O.projeAjanlari(p.id).filter(a => a.durum === 'aktif' && !a.duraklatildi).map(a => ({ id: a.id, kod: a.kod, ad: a.ad, rol: a.rol, aciklama: a.aciklama, departman: a.departman_ad }));
+    const ajanlar = O.projeAjanlari(p.id).filter(a => a.durum === 'aktif' && !a.duraklatildi && a.kapsam !== 'yerlesik').map(a => ({ id: a.id, kod: a.kod, ad: a.ad, rol: a.rol, aciklama: a.aciklama, departman: a.departman_ad }));
     const { izinli, yasak } = izinListeleri(p.id, O.projeAjanlari(p.id), c.tur);
     isYaz(c.id, { durum: 'calisiyor', baslangic: c.baslangic || now(), son_hareket: now() });
     if (c.gorev_id) db.guncelle('gorevler', c.gorev_id, { durum: 'calisiyor', guncelleme: now() });
