@@ -410,7 +410,7 @@ const MEZZ = { x0: 2.5, x1: 19.6, z0: -13.6, z1: -4.5, h: 3.6 };
 let world = null, odalar = [], yonetici = null, toplanti = null, yerlesimImza = '', ZC = 0;
 // Ofisin çevresi: çimen ve orman. Ağaçlar tek seferde çizilir (az sayıda çizim çağrısı), gölge düşürmez: ekran kartına yük bindirmez.
 function orman(p, zMin, zMax, kar = false) {
-  const zemin = new THREE.Mesh(new THREE.CircleGeometry(170, 48), new THREE.MeshStandardMaterial({ color: kar ? '#eef3f7' : '#8dbb6c', roughness: 1 }));
+  const zemin = new THREE.Mesh(new THREE.CircleGeometry(170, 48), new THREE.MeshStandardMaterial({ color: kar ? '#93b97a' : '#8dbb6c', roughness: 1 }));
   zemin.rotation.x = -Math.PI / 2; zemin.position.set(0, -.87, (zMin + zMax) / 2); zemin.receiveShadow = true; p.add(zemin);
   // yerleşim: binanın arkası, solu ve sağ arka köşe (kameranın önünü kapatmasın)
   const yerler = [];
@@ -430,7 +430,10 @@ function orman(p, zMin, zMax, kar = false) {
   ins(govde, '#6b4a2e', yerler, (o, [x, z, s]) => { o.position.set(x, -.87 + 1.1 * s, z); o.scale.set(s, 2.2 * s, s); o.rotation.set(0, 0, 0); });
   ins(new THREE.ConeGeometry(1.7, 5, 7), '#2f6b3f', cam, (o, [x, z, s, r]) => { o.position.set(x, -.87 + (2 + 2.5) * s, z); o.scale.setScalar(s); o.rotation.set(0, r * 6, 0); });
   ins(new THREE.ConeGeometry(1.3, 3.4, 7), '#3b7d4a', cam, (o, [x, z, s, r]) => { o.position.set(x, -.87 + (2 + 4.6) * s, z); o.scale.setScalar(s); o.rotation.set(0, r * 4, 0); });
-  if (kar) { // çamların tepesinde kar
+  if (kar) { // yer yer ince kar öbekleri (çimen görünmeye devam eder) ve çamların tepesinde kar
+    const obek = [];
+    for (let i = 0; obek.length < 170 && i < 3000; i++) { const x = -95 + rnd() * 170, z = zMin - 80 + rnd() * (zMax - zMin + 130); if (!(x > -21 && x < 21 && z > zMin - 1 && z < zMax + 1)) obek.push([x, z, 1.5 + rnd() * 4.5, rnd()]); }
+    ins(new THREE.CircleGeometry(1, 9), '#f4f8fb', obek, (o, [x, z, r, a]) => { o.position.set(x, -.84, z); o.rotation.set(-Math.PI / 2, 0, a * 6); o.scale.set(r, r * (.5 + a * .6), 1); });
     ins(new THREE.ConeGeometry(.8, 1.4, 7), '#f8fbff', cam, (o, [x, z, s, r]) => { o.position.set(x, -.87 + (2 + 6.3) * s, z); o.scale.setScalar(s); o.rotation.set(0, r * 4, 0); });
     ins(new THREE.IcosahedronGeometry(1.9, 0), '#f3f7fb', yuvarlak, (o, [x, z, s, r]) => { o.position.set(x, -.87 + 4.5 * s, z); o.scale.set(s * .95, s * .5, s * .95); o.rotation.set(0, r * 5, 0); });
   }
