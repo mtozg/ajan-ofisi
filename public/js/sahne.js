@@ -788,7 +788,17 @@ function poz(w, s, t, p) {
       w.head.rotation.set(-.05, s === 'bos' ? Math.sin(t * .45 + p) * .55 : 0, 0); w.body.rotation.x = s === 'bos' ? -.12 : 0;
   }
 }
+// Kare sınırı: dokunurken akıcı (~60), biri çalışırken 30, ofis boşken 10 kare/sn. Ekran kartını boşuna yormaz.
+let sonEtkilesim = performance.now(), sonKare = 0;
+for (const ol of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ol, () => { sonEtkilesim = performance.now(); }, { passive: true });
+controls.addEventListener('change', () => { sonEtkilesim = performance.now(); });
+const hareketliMi = () => tumMasalar().some(w => w.kisi && w.durum && w.durum !== 'bos' && w.durum !== 'cevrimdisi' && w.durum !== 'duraklatildi') || (toplanti && toplanti.kisiler.length);
 function tick() {
+  requestAnimationFrame(tick);
+  const simdi = performance.now();
+  const aralik = (simdi - sonEtkilesim < 2500 || focus) ? 0 : hareketliMi() ? 33 : 100;
+  if (simdi - sonKare < aralik) return;
+  sonKare = simdi;
   const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
   for (const tx of codeTex) tx.offset.y = (tx.offset.y - dt * .06) % 1;
   for (const w of tumMasalar()) {
@@ -809,7 +819,6 @@ function tick() {
   sinirla();
   renderer.render(scene, camera); labelR.render(scene, camera);
   if (++frame % 6 === 0) declutter();
-  requestAnimationFrame(tick);
 }
 tick();
 
