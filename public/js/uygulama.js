@@ -646,7 +646,10 @@ PANEL.ozet = {
     const sure = `<div class="dugmeler sureler">${[[12, '12 saat'], [24, '24 saat'], [72, '3 gün'], [168, '1 hafta']].map(([h, t]) => `<button class="b kucuk ${h === ozetSaat ? 'ana' : ''}" data-act="ozetSure" data-id="${h}">${t}</button>`).join('')}</div>`;
     const kim = x => esc(x.kim.join(', '));
     const isKart = (x, ikon) => kart(`<div class="satir" data-ac="is" data-id="${x.id}"><div class="sol"><b>${ikon} ${esc(x.ad)}</b><small>${kim(x)} · ${once(x.zaman)}${x.dosya ? ` · ${x.dosya} dosya` : ''}</small></div><div class="sag">›</div></div>${x.ozet ? `<div class="ozetmetin">${esc(x.ozet)}</div>` : ''}`);
-    const bek = o.bekleyen.map(b => kart(`<div class="satir" ${b.tur === 'izin' ? 'data-ac="onaylar"' : b.tur === 'plan' ? `data-ac="is" data-id="${b.id}"` : `data-ac="gorev" data-id="${b.id}"`}><div class="sol"><b>${esc(b.ad)}</b><small>${once(b.zaman)}</small></div><div class="sag">›</div></div>${b.ozet ? `<div class="ozetmetin">${esc(b.ozet)}</div>` : ''}`, 'class="kart onay"')).join('');
+    const bekAc = b => b.tur === 'izin' ? 'data-ac="onaylar"' : b.tur === 'gorev' ? `data-ac="gorev" data-id="${b.id}"` : b.tur === 'dal' ? 'data-ac="onaylar:github"' : `data-ac="is" data-id="${b.id}"`;
+    const bekDugme = b => b.tur === 'dal' && b.url ? `<div class="dugmeler"><a class="b kucuk ana" href="${esc(b.url)}" target="_blank" rel="noopener">GitHub'da aç · birleştir</a></div>`
+      : b.tur === 'is' ? `<div class="dugmeler"><button class="b kucuk" data-act="beklenenKapat" data-id="${b.id}">✓ Hallettim</button></div>` : '';
+    const bek = o.bekleyen.map(b => kart(`<div class="satir" ${bekAc(b)}><div class="sol"><b>${esc(b.ad)}</b><small>${once(b.zaman)}</small></div><div class="sag">›</div></div>${b.ozet ? `<div class="ozetmetin">${esc(b.ozet)}</div>` : ''}${bekDugme(b)}`, 'class="kart onay"')).join('');
     const kisi = Object.entries(o.kisiler || {});
     ust.govde = `${sure}
       <h4>⚠️ Senden beklenen</h4>${bek || bos('Senden beklenen bir şey yok. 👍')}
@@ -816,6 +819,7 @@ document.addEventListener('click', async e => {
       case 'isIptal': if (confirm('İş durdurulsun mu?')) { await api(`/api/is/${id}/iptal`, {}); toast('Durduruldu'); yenile(); } break;
       case 'isTekrar': { const c = await api(`/api/is/${id}/tekrar`, {}); toast('Yeniden başladı'); yigin.pop(); ac('is', c.id); break; }
       case 'pcGorselYenile': { const u = yigin[yigin.length - 1]; u.veri = { ...(u.veri || {}), yerel: await api(`/api/proje/${V.proje.id}/yerel-gorseller`) }; u.sekme = 'pc'; panelCiz(false); break; }
+      case 'beklenenKapat': { await api(`/api/is/${id}/beklenen-kapat`, {}); const u = yigin[yigin.length - 1]; u.veri = await PANEL.ozet.yukle(); panelCiz(false); break; }
       case 'ozetSure': { ozetSaat = Number(id) || 24; try { localStorage.setItem('ozetSaat', ozetSaat); } catch {} const u = yigin[yigin.length - 1]; u.veri = await PANEL.ozet.yukle(); panelCiz(false); break; }
       case 'teslimYenile': { const u = yigin[yigin.length - 1]; toast('GitHub kontrol ediliyor…'); u.veri = { ...(await api(`/api/proje/${V.proje.id}/teslimler?yenile=1`)), yerel: u.veri && u.veri.yerel }; u.sekme = 'github'; panelCiz(false); break; }
       case 'planUygula': { const r = await api(`/api/is/${id}/uygula`, {}); alert(r.sonuc.map(x => x.split('|')[0]).join('\n')); yenile(); break; }

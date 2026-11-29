@@ -359,6 +359,7 @@ module.exports = function islerKur(O) {
       .filter(x => x && !/^(kim ne yaptı|ölçümler|ayrıntı|not:?)$/i.test(x) && !/^[-:| ]+$/.test(x));
     return short(satirlar.slice(0, 3).join(' · '), n);
   };
+  O.beklenenKapat = id => { const c = O.is(id); if (c) { isYaz(id, { ayar: { ...c.ayar, beklenenKapandi: now() } }); O.yayinla(); } };
   O.ozet = (pid, saat = 24) => {
     const bas = now() - Math.max(1, Math.min(24 * 14, Number(saat) || 24)) * 3600e3;
     const isler = db.hepsi("SELECT * FROM calistirmalar WHERE proje_id=? AND (olusturma>=? OR bitis>=? OR durum IN ('calisiyor','sirada','duraklatildi')) ORDER BY COALESCE(bitis, olusturma) DESC LIMIT 200", pid, bas, bas).map(isSatir);
@@ -377,6 +378,17 @@ module.exports = function islerKur(O) {
     for (const g of db.hepsi("SELECT * FROM gorevler WHERE proje_id=? AND durum='inceleme' ORDER BY guncelleme DESC", pid))
       bekleyen.push({ tur: 'gorev', id: g.id, ad: 'Sonucu kontrol et: ' + g.baslik, ozet: '', zaman: g.guncelleme });
     const isOlan = isler.filter(c => c.tur !== 'plan' && c.tur !== 'ozet');
+    // Bitmiş işlerin "SENDEN BEKLENEN:" satırları (yönetici karar/birleştirme beklediğini böyle yazar).
+    // Hallettiysen ekrandaki "✓ Hallettim" ile kapatılır.
+    for (const c of isOlan) {
+      if (c.durum !== 'hazir' || (c.bitis || 0) < bas || c.ayar.beklenenKapandi) continue;
+      const satirlar = String(c.sonuc || '').split('\n').map(x => x.replace(/[*_`]/g, '').trim()).filter(x => /^[-•\s]*SENDEN BEKLENEN\s*:/i.test(x));
+      for (const x of satirlar) bekleyen.push({ tur: 'is', id: c.id, ad: short(x.replace(/^[-•\s]*SENDEN BEKLENEN\s*:\s*/i, ''), 160), ozet: c.ad || '', zaman: c.bitis });
+    }
+    // GitHub'da birleştirilmeyi bekleyen dallar (bu süre içinde güncellenenler)
+    const t = O.teslimOnbellek ? O.teslimOnbellek(pid) : null;
+    if (t && t.dallar) for (const d of t.dallar.filter(d => d.zaman >= bas))
+      bekleyen.push({ tur: 'dal', id: d.ad, ad: `Birleştirmeni bekliyor: ${d.ad}${d.cakisma ? ' ⚠️ çakışma var' : ''}`, ozet: d.cakisma ? 'Ana dalla çakışıyor; önce yöneticiye "dalı ana dalla eşitle" de.' : d.konu, zaman: d.zaman, url: t.github ? `${t.github}/compare/${String(t.ana || 'origin/main').replace(/^origin\//, '')}...${d.ad}` : '' });
     const biten = isOlan.filter(c => c.durum === 'hazir' && (c.bitis || 0) >= bas).map(ayrinti);
     const kisiler = {};
     for (const b of biten) for (const k of b.kim) kisiler[k] = (kisiler[k] || 0) + 1;

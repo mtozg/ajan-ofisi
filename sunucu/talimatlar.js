@@ -17,8 +17,8 @@ function projeBilgisi(p) {
 }
 
 const CIKTI = {
-  rapor: 'ÇIKTI: Ajanın bulgularını Türkçe, kısa ve okunaklı bir rapor olarak ver. "# Başlık" ile başla, "## Bölüm" başlıkları ve maddeler kullan. Sonda "## Kim ne yaptı" altında hangi ajanın ne yaptığını tek satırla yaz.',
-  gorev: 'ÇIKTI: Türkçe kısa bir teslim notu yaz: ne yapıldı, hangi dosyalar değişti, açık kalan konular ve önerilen sonraki adım. Sonda "## Kim ne yaptı" bölümü olsun.',
+  rapor: 'ÇIKTI: Ajanın bulgularını Türkçe, kısa ve okunaklı bir rapor olarak ver. "# Başlık" ile başla, "## Bölüm" başlıkları ve maddeler kullan. Sonda "## Kim ne yaptı" altında hangi ajanın ne yaptığını tek satırla yaz. Mehmet\'ten bir şey bekleniyorsa (birleştirme, karar, onay, elle yapılacak iş) EN SONA ayrı bir satır yaz: "SENDEN BEKLENEN: <tek cümle, ne demesi ya da yapması gerektiği>". Birden fazlaysa her biri ayrı "SENDEN BEKLENEN:" satırı olsun. Bekleyen bir şey yoksa bu satırı yazma.',
+  gorev: 'ÇIKTI: Türkçe kısa bir teslim notu yaz: ne yapıldı, hangi dosyalar değişti, açık kalan konular ve önerilen sonraki adım. Sonda "## Kim ne yaptı" bölümü olsun. Mehmet\'ten bir şey bekleniyorsa (birleştirme, karar, onay, elle yapılacak iş) EN SONA ayrı bir satır yaz: "SENDEN BEKLENEN: <tek cümle, ne demesi ya da yapması gerektiği>". Birden fazlaysa her biri ayrı "SENDEN BEKLENEN:" satırı olsun. Bekleyen bir şey yoksa bu satırı yazma.',
   toplanti: 'ÇIKTI: Ajanın görüşünü şu başlıklarla ver: "## Bulgular", "## Öneriler", "## Riskler". Kısa ve maddeli olsun.',
 };
 

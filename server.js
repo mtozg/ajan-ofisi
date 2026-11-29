@@ -115,6 +115,7 @@ rota('POST', /^\/api\/akis$/, (m, b) => O.akisOlustur(b));
 rota('POST', /^\/api\/toplanti$/, (m, b) => O.toplantiBaslat(b));
 rota('POST', /^\/api\/komut$/, (m, b) => O.komut(b));
 // Onaylar ve bildirimler
+rota('POST', /^\/api\/is\/([\w-]+)\/beklenen-kapat$/, m => (O.beklenenKapat(m[1]), { ok: true }));
 rota('GET', /^\/api\/proje\/([\w-]+)\/ozet$/, (m, b, u) => O.ozet(m[1], u.searchParams.get('saat')));
 rota('GET', /^\/api\/proje\/([\w-]+)\/yerel-gorseller$/, m => O.yerelGorseller(m[1]));
 rota('GET', /^\/api\/proje\/([\w-]+)\/teslimler$/, (m, b, u) => O.teslimler(m[1], u.searchParams.get('yenile') === '1'));

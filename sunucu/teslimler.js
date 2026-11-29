@@ -69,12 +69,16 @@ module.exports = function teslimlerKur(O) {
       if (not) {
         if (not.length > NOT_SINIR) not = not.slice(0, NOT_SINIR) + '\n…(devamı dalda)';
       }
-      sonuc.dallar.push({ not, dal, ad: dal.replace(/^origin\//, ''), zaman: Number(t) * 1000, konu: konu.join('\t'), dosyaSayisi: dosyalar.length, commit: Number(ileri.out) || 0, gorseller, gorselToplam: dosyalar.filter(f => GORSEL.test(f)).length });
+      // Ana dalla çakışma var mı? (git 2.38+; dosyalara dokunmadan dener)
+      const mt = await git(k, ['merge-tree', '--write-tree', '--no-messages', ana, dal]);
+      const cakisma = !mt.ok && /^[0-9a-f]{40}/.test(mt.out || '') ? true : false;
+      sonuc.dallar.push({ cakisma, not, dal, ad: dal.replace(/^origin\//, ''), zaman: Number(t) * 1000, konu: konu.join('\t'), dosyaSayisi: dosyalar.length, commit: Number(ileri.out) || 0, gorseller, gorselToplam: dosyalar.filter(f => GORSEL.test(f)).length });
     }
     onbellek.set(pid, sonuc);
     return sonuc;
   };
 
+  O.teslimOnbellek = pid => onbellek.get(pid) || null;
   O.teslimler = async (pid, yenile) => {
     const c = onbellek.get(pid);
     const s = (!c || yenile || Date.now() - c.zaman > 5 * 60e3) ? await O.teslimleriYenile(pid, !!yenile) : c;
