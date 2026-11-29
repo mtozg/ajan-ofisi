@@ -1,5 +1,5 @@
 'use strict';
-// "Onay bekleyenler": GitHub'da ana dala henüz birleşmemiş dallar ve içlerindeki görseller.
+// İşler ekranı için: GitHub'da ana dala henüz birleşmemiş dallar ve içlerindeki görseller.
 // Hiç yapay zekâ kullanmaz (kota harcamaz); sadece git komutları. Ayrıca projenin durum dosyasını
 // GitHub'daki ana daldan okur; yönetici her işte bunu görür, "bekleyen yok" diyemez.
 const { execFile } = require('child_process');
@@ -95,7 +95,7 @@ module.exports = function teslimlerKur(O) {
       const g = t => new Date(t).toLocaleDateString('tr-TR');
       L.push("GITHUB'DA ANA DALA BİRLEŞMEMİŞ DALLAR (Mehmet'in onayını / birleştirmesini bekleyebilir; en yeni üstte):",
         ...c.dallar.slice(0, 15).map(d => `- ${d.ad} · ${g(d.zaman)} · ${d.konu}${d.gorselToplam ? ` · ${d.gorselToplam} görsel` : ''}`),
-        'Mehmet görselleri ofisteki "Onay bekleyenler" ekranında görebilir; ona orayı söyle. GitHub\'a gönderilmemiş, PC\'de üretilmiş görseller de aynı ekranın "🖼️ PC" sekmesinde görünür.', '');
+        'Mehmet görselleri ofisteki alt menüde "📋 İşler" ekranında görür: birleştirilmeyi bekleyen dalların görselleri "Senden beklenen" kısmında, GitHub\'a gönderilmemiş PC görselleri en altta "🖼️ Bu PC\'de yeni oluşan görseller" bölümünde. Ona sadece "İşler ekranında" de; başka ekran adı uydurma.', '');
     }
     const notlu = c.dallar.filter(d => d.not).slice(0, 6);
     if (notlu.length) {
