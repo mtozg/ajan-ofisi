@@ -633,6 +633,31 @@ PANEL.komuta = {
   },
 };
 
+// ---------- Özet: kim ne yaptı, ne bitti, senden ne bekleniyor ----------
+let ozetSaat = 24;
+try { ozetSaat = Number(localStorage.getItem('ozetSaat')) || 24; } catch {}
+PANEL.ozet = {
+  nav: 'ozet',
+  yukle: () => api(`/api/proje/${V.proje.id}/ozet?saat=${ozetSaat}`).catch(() => null),
+  ciz(u) {
+    const o = u.veri;
+    const ust = { baslik: '📋 Ne oldu?', alt: `${esc(V.proje.ad)} · son ${ozetSaat >= 48 ? ozetSaat / 24 + ' gün' : ozetSaat + ' saat'}` };
+    if (!o) { ust.govde = bos('Yükleniyor…'); return ust; }
+    const sure = `<div class="dugmeler sureler">${[[12, '12 saat'], [24, '24 saat'], [72, '3 gün'], [168, '1 hafta']].map(([h, t]) => `<button class="b kucuk ${h === ozetSaat ? 'ana' : ''}" data-act="ozetSure" data-id="${h}">${t}</button>`).join('')}</div>`;
+    const kim = x => esc(x.kim.join(', '));
+    const isKart = (x, ikon) => kart(`<div class="satir" data-ac="is" data-id="${x.id}"><div class="sol"><b>${ikon} ${esc(x.ad)}</b><small>${kim(x)} · ${once(x.zaman)}${x.dosya ? ` · ${x.dosya} dosya` : ''}</small></div><div class="sag">›</div></div>${x.ozet ? `<div class="ozetmetin">${esc(x.ozet)}</div>` : ''}`);
+    const bek = o.bekleyen.map(b => kart(`<div class="satir" ${b.tur === 'izin' ? 'data-ac="onaylar"' : b.tur === 'plan' ? `data-ac="is" data-id="${b.id}"` : `data-ac="gorev" data-id="${b.id}"`}><div class="sol"><b>${esc(b.ad)}</b><small>${once(b.zaman)}</small></div><div class="sag">›</div></div>${b.ozet ? `<div class="ozetmetin">${esc(b.ozet)}</div>` : ''}`, 'class="kart onay"')).join('');
+    const kisi = Object.entries(o.kisiler || {});
+    ust.govde = `${sure}
+      <h4>⚠️ Senden beklenen</h4>${bek || bos('Senden beklenen bir şey yok. 👍')}
+      <h4>⏳ Şu an</h4>${o.calisiyor.map(x => isKart(x, x.durum === 'sirada' ? '🕒' : x.durum === 'duraklatildi' ? '⏸️' : '🟢')).join('') || bos('Şu an çalışan yok.')}
+      <h4>✅ Bitenler (${o.biten.length})</h4>${kisi.length ? `<p class="not">${kisi.map(([k, n]) => `<b>${esc(k)}</b>: ${n} iş`).join(' · ')}</p>` : ''}${o.biten.map(x => isKart(x, '✅')).join('') || bos('Bu sürede biten iş yok.')}
+      ${o.sorunlu.length ? `<h4>❌ Yarım kalan / hata (${o.sorunlu.length})</h4>${o.sorunlu.map(x => isKart(x, '❌')).join('')}` : ''}
+      ${o.cevaplar.length ? `<h4>💬 Son cevaplar</h4>${o.cevaplar.map(c => kart(`<div class="satir" data-ac="is" data-id="${c.id}"><div class="sol"><b>${esc(c.ad)}</b><small>${once(c.zaman)}</small></div><div class="sag">›</div></div><div class="ozetmetin">${esc(c.ozet)}</div>`)).join('')}` : ''}`;
+    return ust;
+  },
+};
+
 // ---------- Bildirimler ----------
 PANEL.bildirimler = {
   ciz() {
@@ -716,7 +741,7 @@ PANEL.telefon = {
 PANEL.menu = {
   nav: 'menu',
   ciz() {
-    const m = [['komuta', '📊', 'Komuta merkezi', 'Tüm projelerin özeti'], ['projeler', '🗂️', 'Projeler', 'Proje değiştir, yeni proje'], ['departmanlar', '🏢', 'Departmanlar', 'Odalar ve ekipler'], ['ajan:main', '★', 'Genel Yönetici', 'Rapor, talimat, zamanlama'], ['toplanti', '🤝', 'Toplantı odası', ''], ['onaylar:github', '📦', 'GitHub\'da bekleyenler', 'Birleşmeyi bekleyen işler ve görseller'], ['onaylar:pc', '🖼️', 'PC\'deki yeni görseller', 'Gönderilmemiş önizlemeler'], ['bildirimler', '🔔', 'Bildirimler', V.okunmamis ? V.okunmamis + ' okunmamış' : ''], ['ayarlar', '⚙️', 'Proje ayarları', 'İzinler, klasör, talimat'], ['telefon', '📱', 'Telefona bağla', 'QR kod']];
+    const m = [['ozet', '📋', 'Ne oldu?', 'Kim ne yaptı, ne bitti, senden ne bekleniyor'], ['komuta', '📊', 'Komuta merkezi', 'Tüm projelerin özeti'], ['projeler', '🗂️', 'Projeler', 'Proje değiştir, yeni proje'], ['departmanlar', '🏢', 'Departmanlar', 'Odalar ve ekipler'], ['ajan:main', '★', 'Genel Yönetici', 'Rapor, talimat, zamanlama'], ['toplanti', '🤝', 'Toplantı odası', ''], ['onaylar:github', '📦', 'GitHub\'da bekleyenler', 'Birleşmeyi bekleyen işler ve görseller'], ['onaylar:pc', '🖼️', 'PC\'deki yeni görseller', 'Gönderilmemiş önizlemeler'], ['bildirimler', '🔔', 'Bildirimler', V.okunmamis ? V.okunmamis + ' okunmamış' : ''], ['ayarlar', '⚙️', 'Proje ayarları', 'İzinler, klasör, talimat'], ['telefon', '📱', 'Telefona bağla', 'QR kod']];
     return {
       baslik: 'Menü', alt: esc(V.kullanici || ''),
       govde: m.map(([k, i, t, s]) => satir(`<span class="ikon">${i}</span><b>${t}</b>${s ? `<small>${esc(s)}</small>` : ''}`, '›', `data-ac="${k}"`)).join('')
@@ -747,7 +772,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.nav) {
     const k = t.dataset.nav;
     if (k === 'ofis') { paneliKapat(); return; }
-    const ad = { gorev: 'gorevler', ekip: 'ekip', onay: 'onaylar', menu: 'menu' }[k];
+    const ad = { ozet: 'ozet', gorev: 'gorevler', ekip: 'ekip', onay: 'onaylar', menu: 'menu' }[k];
     if (yigin.length === 1 && yigin[0].ad === ad) return paneliKapat();
     return ac(ad, null, true);
   }
@@ -791,6 +816,7 @@ document.addEventListener('click', async e => {
       case 'isIptal': if (confirm('İş durdurulsun mu?')) { await api(`/api/is/${id}/iptal`, {}); toast('Durduruldu'); yenile(); } break;
       case 'isTekrar': { const c = await api(`/api/is/${id}/tekrar`, {}); toast('Yeniden başladı'); yigin.pop(); ac('is', c.id); break; }
       case 'pcGorselYenile': { const u = yigin[yigin.length - 1]; u.veri = { ...(u.veri || {}), yerel: await api(`/api/proje/${V.proje.id}/yerel-gorseller`) }; u.sekme = 'pc'; panelCiz(false); break; }
+      case 'ozetSure': { ozetSaat = Number(id) || 24; try { localStorage.setItem('ozetSaat', ozetSaat); } catch {} const u = yigin[yigin.length - 1]; u.veri = await PANEL.ozet.yukle(); panelCiz(false); break; }
       case 'teslimYenile': { const u = yigin[yigin.length - 1]; toast('GitHub kontrol ediliyor…'); u.veri = { ...(await api(`/api/proje/${V.proje.id}/teslimler?yenile=1`)), yerel: u.veri && u.veri.yerel }; u.sekme = 'github'; panelCiz(false); break; }
       case 'planUygula': { const r = await api(`/api/is/${id}/uygula`, {}); alert(r.sonuc.map(x => x.split('|')[0]).join('\n')); yenile(); break; }
       case 'adimEkle': { const u = yigin[yigin.length - 1]; const f = t.closest('form'); const eski = formVeri(f); u.adim = (u.adim || 3) + 1; panelCiz(false); const yf = $('#panelGovde form'); for (const [k, v] of Object.entries(eski)) { const el = yf.elements[k]; if (el) el.type === 'checkbox' ? el.checked = v : el.value = v; } break; }

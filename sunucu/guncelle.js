@@ -31,7 +31,7 @@ module.exports = function guncelleKur(O) {
     const pl = await git(p.klasor, ['merge', '--ff-only', '@{u}']);
     if (!pl.ok) return uyar(p, 'catisma', 'Güncellenemedi: ' + p.ad, 'Bu bilgisayardaki ve GitHub\'daki değişiklikler birbirinden ayrılmış. Elle birleştirmek gerekiyor.');
     sonUyari.delete(p.id);
-    O.bildir(p.id, 'bilgi', 'GitHub\'dan güncellendi: ' + p.ad, say.out + ' yeni değişiklik alındı.', { proje: p.id });
+    O.olay(p.id, 'main', 'oturum', `🔄 GitHub'dan güncellendi: ${say.out} yeni değişiklik alındı.`); // bildirim değil: kalabalık yapmasın
     O.ajanlariTara();
     return { durum: 'guncellendi', sayi: Number(say.out) };
   }

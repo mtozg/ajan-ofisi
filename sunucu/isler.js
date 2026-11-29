@@ -212,10 +212,18 @@ module.exports = function islerKur(O) {
 
     if (r.durum === 'tamam') {
       Object.assign(ch, { durum: 'hazir', sonuc: r.sonuc, hata: '' });
-      if (c.tur === 'plan') { const plan = planCoz(r.sonuc, c.talimat); const sadeceCevap = plan.adimlar.every(a => a.islem === 'cevap'); ch.ayar = { ...c.ayar, plan, ...(sadeceCevap ? { uygulandi: now(), cevap: true } : {}) }; ch.sonuc = planMetni(plan); }
+      let otomatik = false;
+      if (c.tur === 'plan') {
+        const plan = planCoz(r.sonuc, c.talimat); const sadeceCevap = plan.adimlar.every(a => a.islem === 'cevap');
+        // Senin yazdığın komut zaten niyetin: sadece iş verme/cevap içeren planlar sormadan uygulanır.
+        // Çalışan ekleme, proje oluşturma gibi yapıyı değiştiren adımlar yine onayına gelir.
+        otomatik = !sadeceCevap && CFG.planOtomatikUygula !== false && plan.adimlar.length > 0 && plan.adimlar.every(a => GUVENLI_ISLEM.has(a.islem));
+        ch.ayar = { ...c.ayar, plan, ...(sadeceCevap ? { uygulandi: now(), cevap: true } : {}) }; ch.sonuc = planMetni(plan);
+      }
       isYaz(id, ch); anaDurum('bitti');
       O.olay(pid, 'main', 'rapor', (c.tur === 'plan' ? '🧭 Plan hazır: ' : '📋 Hazır: ') + c.ad, { calistirma: id });
-      if (!c.gorev_id) O.bildir(pid, 'tamam', (c.tur === 'plan' ? 'Komut planı hazır: ' : 'Hazır: ') + c.ad, short(r.sonuc, 200), { proje: pid, is: id });
+      if (otomatik) setImmediate(() => { try { O.planUygula(id); } catch (e) { O.bildir(pid, 'hata', 'Komut uygulanamadı: ' + c.ad, e.message, { proje: pid, is: id }); } });
+      else if (!c.gorev_id) O.bildir(pid, 'tamam', (c.tur !== 'plan' ? 'Bitti: ' : ch.ayar && ch.ayar.cevap ? 'Cevap: ' : 'Onayını bekleyen plan: ') + c.ad, short(ch.sonuc, 200), { proje: pid, is: id });
     } else if (r.durum === 'duraklatildi') {
       isYaz(id, { ...ch, durum: 'duraklatildi', bitis: null }); anaDurum('bos');
       O.olay(pid, 'main', 'oturum', '⏸️ Duraklatıldı: ' + c.ad, { calistirma: id });
@@ -304,6 +312,7 @@ module.exports = function islerKur(O) {
     plan.adimlar = plan.adimlar.filter(a => a && typeof a.islem === 'string').slice(0, 20);
     return plan;
   }
+  const GUVENLI_ISLEM = new Set(['gorev', 'talimat', 'cevap', 'ofis_raporu', 'toplanti']);
   const ISLEM_ADI = { ajan_ekle: '👤 Çalışan ekle', proje_olustur: '🏗️ Proje oluştur', gorev: '📌 Görev', toplanti: '🤝 Toplantı', ofis_raporu: '📊 Ofis raporu', talimat: '💬 Talimat', cevap: '💬 Cevap' };
   function planMetni(plan) {
     const cevaplar = plan.adimlar.filter(a => a.islem === 'cevap');
@@ -340,6 +349,44 @@ module.exports = function islerKur(O) {
     O.olay(c.proje_id, 'main', 'rapor', '🧭 Plan uygulandı: ' + c.ad);
     O.yayinla();
     return sonuc;
+  };
+
+  /* ================= Özet: kim ne yaptı, ne bitti, senden ne bekleniyor ================= */
+  const kisaOzet = (t, n = 300) => {
+    const satirlar = String(t || '').replace(/```[\s\S]*?```/g, ' ').split('\n')
+      .filter(x => !/^\s*#/.test(x))
+      .map(x => x.replace(/^[#>*\-\s\d.)]+/, '').replace(/[*_`|]/g, '').trim())
+      .filter(x => x && !/^(kim ne yaptı|ölçümler|ayrıntı|not:?)$/i.test(x) && !/^[-:| ]+$/.test(x));
+    return short(satirlar.slice(0, 3).join(' · '), n);
+  };
+  O.ozet = (pid, saat = 24) => {
+    const bas = now() - Math.max(1, Math.min(24 * 14, Number(saat) || 24)) * 3600e3;
+    const isler = db.hepsi("SELECT * FROM calistirmalar WHERE proje_id=? AND (olusturma>=? OR bitis>=? OR durum IN ('calisiyor','sirada','duraklatildi')) ORDER BY COALESCE(bitis, olusturma) DESC LIMIT 200", pid, bas, bas).map(isSatir);
+    const ad = id => id === 'main' ? (CFG.yoneticiAdi || 'Genel Yönetici') : ((O.ajan(id) || {}).ad || id);
+    const ayrinti = c => {
+      const kat = db.hepsi("SELECT DISTINCT ajan_id FROM calistirma_kayitlari WHERE calistirma_id=? AND ajan_id NOT IN ('', 'main')", c.id).map(r => r.ajan_id);
+      const kim = [...new Set([...(c.hedef && c.hedef !== 'main' ? [c.hedef] : []), ...kat])].map(ad);
+      const dosya = db.bir("SELECT COUNT(DISTINCT metin) AS n FROM calistirma_kayitlari WHERE calistirma_id=? AND tur='dosya'", c.id).n;
+      return { id: c.id, ad: c.ad || short(c.talimat, 80), tur: c.tur, durum: c.durum, kim: kim.length ? kim : [ad(c.hedef || 'main')], dosya,
+        zaman: c.bitis || c.baslangic || c.olusturma, baslangic: c.baslangic, ozet: kisaOzet(c.durum === 'hata' ? c.hata : c.sonuc) };
+    };
+    const bekleyen = [];
+    for (const o of db.hepsi("SELECT * FROM onaylar WHERE proje_id=? AND durum='bekliyor' ORDER BY olusturma", pid))
+      bekleyen.push({ tur: 'izin', id: o.id, ad: `${ad(o.ajan_id)} izin istiyor`, ozet: short(o.ozet, 160), zaman: o.olusturma });
+    for (const c of isler) if (c.tur === 'plan' && c.durum === 'hazir' && !c.ayar.uygulandi) bekleyen.push({ tur: 'plan', id: c.id, ad: 'Planı onayla: ' + (c.ad || short(c.talimat, 60)), ozet: kisaOzet(c.sonuc, 160), zaman: c.bitis });
+    for (const g of db.hepsi("SELECT * FROM gorevler WHERE proje_id=? AND durum='inceleme' ORDER BY guncelleme DESC", pid))
+      bekleyen.push({ tur: 'gorev', id: g.id, ad: 'Sonucu kontrol et: ' + g.baslik, ozet: '', zaman: g.guncelleme });
+    const isOlan = isler.filter(c => c.tur !== 'plan' && c.tur !== 'ozet');
+    const biten = isOlan.filter(c => c.durum === 'hazir' && (c.bitis || 0) >= bas).map(ayrinti);
+    const kisiler = {};
+    for (const b of biten) for (const k of b.kim) kisiler[k] = (kisiler[k] || 0) + 1;
+    return {
+      saat: Number(saat) || 24, bekleyen,
+      calisiyor: isOlan.filter(c => ['calisiyor', 'sirada', 'duraklatildi'].includes(c.durum)).map(ayrinti),
+      biten, kisiler,
+      sorunlu: isOlan.filter(c => c.durum === 'hata' && (c.bitis || c.olusturma) >= bas).map(ayrinti),
+      cevaplar: isler.filter(c => c.tur === 'plan' && c.ayar.cevap && (c.bitis || 0) >= bas).slice(0, 5).map(c => ({ id: c.id, ad: c.ad || short(c.talimat, 60), ozet: kisaOzet(c.sonuc, 200), zaman: c.bitis })),
+    };
   };
 
   /* ================= Görevler ================= */
