@@ -693,17 +693,27 @@ PANEL.ozet = {
     const bekSay = V.onaylar.length + digerBek.length + yeniDal.length;
     const bek = V.onaylar.map(onayKarti).join('') + digerBek.join('') + yeniDal.map(d => dalKarti(t, d, true)).join('');
     const kisi = Object.entries(o.kisiler || {});
-    ust.govde = `${sure}
-      <h4>⚠️ Senden beklenen${bekSay ? ` (${bekSay})` : ''}</h4>${bek || bos('Senden beklenen bir şey yok. 👍')}
-      <h4>⏳ Şu an</h4>${o.calisiyor.map(x => isKart(x, x.durum === 'sirada' ? '🕒' : x.durum === 'duraklatildi' ? '⏸️' : '🟢')).join('') || bos('Şu an çalışan yok.')}
-      <h4>✅ Bitenler (${o.biten.length})</h4>${kisi.length ? `<p class="not">${kisi.map(([k, n]) => `<b>${esc(k)}</b>: ${n} iş`).join(' · ')}</p>` : ''}${o.biten.map(x => isKart(x, '✅')).join('') || bos('Bu sürede biten iş yok.')}
-      ${o.sorunlu.length ? `<h4>❌ Yarım kalan / hata (${o.sorunlu.length})</h4>${o.sorunlu.map(x => isKart(x, '❌')).join('')}` : ''}
-      ${o.cevaplar.length ? `<h4>💬 Son cevaplar</h4>${o.cevaplar.map(c => kart(`<div class="satir" data-ac="is" data-id="${c.id}"><div class="sol"><b>${esc(c.ad)}</b><small>${once(c.zaman)}</small></div><div class="sag">›</div></div><div class="ozetmetin">${esc(c.ozet)}</div>`)).join('')}` : ''}
-      ${githubBolum(o.github, t)}
-      <h4>🗂️ Diğer</h4>
-      <details${y.gorseller.some(g => g.zaman > Date.now() - 864e5) ? ' open' : ''}><summary>🖼️ Bu PC'de yeni oluşan görseller (${y.gorseller.length})</summary>${pcGorselKartlari(y)}<button class="b tam" data-act="ozetYenile">🔄 Yenile</button></details>
-      ${eskiDal.length ? `<details><summary>📦 Daha eski, birleşmemiş dallar (${eskiDal.length})</summary>${eskiDal.map(d => dalKarti(t, d)).join('')}</details>` : ''}
+    // Üç sekme: senden beklenen · görseller · olanlar
+    const gDallar = dallar.filter(d => d.gorseller && d.gorseller.length);
+    const gSay = gDallar.reduce((n, d) => n + d.gorseller.length, 0) + y.gorseller.length;
+    ust.sekmeler = [['bekleyen', `⚠️ Bekleyen${bekSay ? ` (${bekSay})` : ''}`], ['gorsel', `🖼️ Görseller${gSay ? ` (${gSay})` : ''}`], ['olan', '📜 Olanlar']];
+    const s = u.sekme || 'bekleyen';
+    if (s === 'bekleyen') ust.govde = `${bek || bos('Senden beklenen bir şey yok. 👍')}
+      ${eskiDal.length ? `<details><summary>📦 Daha eski, birleşmemiş işler (${eskiDal.length})</summary>${eskiDal.map(d => dalKarti(t, d)).join('')}</details>` : ''}
+      ${gSay ? `<button class="b tam" data-sekme="gorsel">🖼️ Tüm görselleri gör (${gSay})</button>` : ''}
       <button class="b tam" data-act="teslimYenileOzet">🔄 GitHub'ı şimdi kontrol et</button>`;
+    else if (s === 'gorsel') ust.govde = `
+      <h4>📤 Birleştirilmeyi bekleyen işlerin görselleri</h4>
+      ${gDallar.map(d => dalKarti(t, d)).join('') || bos('GitHub\'a gönderilmiş, bekleyen bir işte görsel yok.')}
+      <h4>💻 Bu PC'de üretilen, henüz GitHub'a gönderilmemiş</h4>
+      ${pcGorselKartlari(y) || bos(`Son ${y.gun || 3} günde PC'de yeni görsel yok.`)}
+      <button class="b tam" data-act="ozetYenile">🔄 Yenile</button>`;
+    else ust.govde = `${sure}
+      <h4>⏳ Şu an</h4>${o.calisiyor.map(x => isKart(x, x.durum === 'sirada' ? '🕒' : x.durum === 'duraklatildi' ? '⏸️' : '🟢')).join('') || bos('Şu an çalışan yok.')}
+      ${o.sorunlu.length ? `<h4>❌ Yarım kalan / hata (${o.sorunlu.length})</h4>${o.sorunlu.map(x => isKart(x, '❌')).join('')}` : ''}
+      <h4>✅ Bitenler (${o.biten.length})</h4>${kisi.length ? `<p class="not">${kisi.map(([k, n]) => `<b>${esc(k)}</b>: ${n} iş`).join(' · ')}</p>` : ''}${o.biten.map(x => isKart(x, '✅')).join('') || bos('Bu sürede biten iş yok.')}
+      ${githubBolum(o.github, t)}
+      ${o.cevaplar.length ? `<h4>💬 Son cevaplar</h4>${o.cevaplar.map(c => kart(`<div class="satir" data-ac="is" data-id="${c.id}"><div class="sol"><b>${esc(c.ad)}</b><small>${once(c.zaman)}</small></div><div class="sag">›</div></div><div class="ozetmetin">${esc(c.ozet)}</div>`)).join('')}` : ''}`;
     return ust;
   },
 };
@@ -1005,7 +1015,7 @@ $('#projeDugme').onclick = () => {
 };
 $('#projeMenu').addEventListener('click', e => { const b = e.target.closest('[data-proje]'); if (b) projeDegis(b.dataset.proje); $('#projeMenu').hidden = true; });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#projeMenu,#projeDugme')) $('#projeMenu').hidden = true; });
-$('#zil').onclick = () => { for (const b of V.bildirimler.filter(b => !b.okundu)) api(`/api/bildirim/${b.id}/oku`, {}).catch(() => {}); ac('ozet', null, true); };
+$('#zil').onclick = () => ac('bildirimler', null, true);
 $('#onayHap').onclick = () => ac('ozet', null, true);
 $('#panelKapat').onclick = paneliKapat;
 $('#panelGeri').onclick = geri;
