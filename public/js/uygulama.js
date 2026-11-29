@@ -621,12 +621,15 @@ PANEL.ayarlar = {
         <p class="not"><b>Serbest:</b> sormadan yapar. <b>Onayımla:</b> her seferinde sana sorar. <b>Kapalı:</b> hiç yapamaz. Çalışana özel ayar, çalışanın profilinden yapılır.</p>
         <button class="b ana tam">Kaydet</button></form>
         ${p.id !== V.varsayilanProje ? `<button class="b tam" data-act="varsayilan">⭐ Açılışta bu proje gelsin</button>` : ''}
-        ${markaAyar(p)}`,
+        ${markaAyar(p)}
+        ${yilbasiAyar()}`,
     };
   },
 };
 
 const markaYenile = m => { if (!m) return; delete m.yol; V.proje.marka = m; sahneGuncelle(); panelCiz(false); };
+const yilbasiDurum = () => { try { return localStorage.getItem('yilbasi') || 'oto'; } catch { return 'oto'; } };
+const yilbasiAyar = () => `<h4>🎄 Yılbaşı teması</h4>${kart(`<div class="dugmeler">${[['oto', 'Kendiliğinden'], ['acik', 'Açık'], ['kapali', 'Kapalı']].map(([k, a]) => `<button class="b kucuk ${yilbasiDurum() === k ? 'ana' : ''}" data-act="yilbasi" data-id="${k}">${a}</button>`).join('')}</div><p class="not">Kendiliğinden: 25 Kasım – 10 Ocak arası açık.</p>`)}`;
 // Ofis görünümü: logo (duvardaki tabela) ve proje rengi
 function markaAyar(p) {
   const m = p.marka || {};
@@ -969,6 +972,7 @@ document.addEventListener('click', async e => {
       case 'markaRenkOto': markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { renk: '' })); toast('Renk logodan alınacak'); break;
       case 'markaLogoSil': markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { logo: '' })); toast('Klasördeki logo kullanılacak'); break;
       case 'kullanimYenile': await kullanimYukle(); panelCiz(false); break;
+      case 'yilbasi': try { localStorage.setItem('yilbasi', id); } catch {} sahne.temaYenile(); panelCiz(false); break;
       case 'varsayilan': await api(`/api/proje/${V.proje.id}/varsayilan`, {}); toast('Açılış projesi yapıldı'); break;
       case 'bildirim': {
         await api(`/api/bildirim/${id}/oku`, {}).catch(() => {});
