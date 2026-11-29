@@ -408,16 +408,30 @@ function toplantiOdasi(p) {
 /* ================= Bina ================= */
 const MEZZ = { x0: 2.5, x1: 19.6, z0: -13.6, z1: -4.5, h: 3.6 };
 let world = null, odalar = [], yonetici = null, toplanti = null, yerlesimImza = '', ZC = 0;
-function skyline(p) {
-  const winTex = canvasTex((g, w, h) => { g.fillStyle = '#7d93ad'; g.fillRect(0, 0, w, h);
-    for (let y = 6; y < h; y += 14) for (let x = 6; x < w; x += 12) { g.fillStyle = rnd() < .3 ? '#dbeafe' : '#9fb3c8'; g.fillRect(x, y, 7, 8); } }, 128, 256);
-  for (let i = 0; i < 26; i++) {
-    const w = 4 + rnd() * 6, h = 8 + rnd() * 20, d = 4 + rnd() * 6;
-    const side = i < 16;
-    const x = side ? -40 + i * 5.3 + rnd() * 2 : -30 - rnd() * 8, z = side ? -24 - rnd() * 14 : -18 + (i - 16) * 5.5;
-    const m = new THREE.MeshStandardMaterial({ map: winTex, color: ['#c3d0de','#b4c3d3','#d2dbe5'][i % 3], roughness:.9 });
-    const b = mesh(p, new THREE.BoxGeometry(w, h, d), m, x, h/2 - 1, z, { cast:false, recv:false });
+// Ofisin çevresi: çimen ve orman. Ağaçlar tek seferde çizilir (az sayıda çizim çağrısı), gölge düşürmez: ekran kartına yük bindirmez.
+function orman(p, zMin, zMax) {
+  const zemin = new THREE.Mesh(new THREE.CircleGeometry(170, 48), new THREE.MeshStandardMaterial({ color: '#8dbb6c', roughness: 1 }));
+  zemin.rotation.x = -Math.PI / 2; zemin.position.set(0, -.87, (zMin + zMax) / 2); zemin.receiveShadow = true; p.add(zemin);
+  // yerleşim: binanın arkası, solu ve sağ arka köşe (kameranın önünü kapatmasın)
+  const yerler = [];
+  const uygun = (x, z) => !(x > -24 && x < 24 && z > zMin - 4 && z < zMax + 4) && (z < zMin - 3 || x < -25 || (x > 25 && z < zMin + 12));
+  for (let i = 0; yerler.length < 240 && i < 4000; i++) {
+    const x = -95 + rnd() * 170, z = zMin - 80 + rnd() * (zMax - zMin + 100);
+    if (uygun(x, z)) yerler.push([x, z, .7 + rnd() * .9, rnd()]);
   }
+  const cam = yerler.filter(y => y[3] < .55), yuvarlak = yerler.filter(y => y[3] >= .55);
+  const ins = (geo, renk, liste, f) => {
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: renk, roughness: .95, flatShading: true }), liste.length);
+    const o = new THREE.Object3D();
+    liste.forEach((y, i) => { f(o, y); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.castShadow = false; m.receiveShadow = false; p.add(m); return m;
+  };
+  const govde = new THREE.CylinderGeometry(.25, .35, 1, 6);
+  ins(govde, '#6b4a2e', yerler, (o, [x, z, s]) => { o.position.set(x, -.87 + 1.1 * s, z); o.scale.set(s, 2.2 * s, s); o.rotation.set(0, 0, 0); });
+  ins(new THREE.ConeGeometry(1.7, 5, 7), '#2f6b3f', cam, (o, [x, z, s, r]) => { o.position.set(x, -.87 + (2 + 2.5) * s, z); o.scale.setScalar(s); o.rotation.set(0, r * 6, 0); });
+  ins(new THREE.ConeGeometry(1.3, 3.4, 7), '#3b7d4a', cam, (o, [x, z, s, r]) => { o.position.set(x, -.87 + (2 + 4.6) * s, z); o.scale.setScalar(s); o.rotation.set(0, r * 4, 0); });
+  ins(new THREE.IcosahedronGeometry(2.2, 0), '#5a9a45', yuvarlak, (o, [x, z, s, r]) => { o.position.set(x, -.87 + 3.6 * s, z); o.scale.set(s, s * 1.1, s); o.rotation.set(r, r * 5, 0); });
+  // birkaç bulut
   for (let i = 0; i < 6; i++) {
     const c = group(p, -30 + i * 14, 24 + rnd() * 6, -45 - rnd() * 10);
     for (let k = 0; k < 4; k++) { const s = sph(c, 2 + rnd() * 1.5, '#ffffff', k * 2.2 - 3, rnd(), 0, { cast:false, recv:false, m:{ emissive:'#ffffff', emissiveIntensity:.6 } }); s.scale.y = .55; }
@@ -511,7 +525,7 @@ function build(y) {
   }
   toplanti = toplantiOdasi(world);
   yonetici = masa(world, THEMES[0], 4, 12.6, M.h, -9.8, 3.4, true, { tur: 'ajan', id: 'main' });
-  skyline(world);
+  orman(world, zMin, zMax);
   sun.position.set(18, 34, zc + 14); sun.target.position.set(0, 0, zc);
   Object.assign(sun.shadow.camera, { left:-30, right:30, top:30 + extraRows * 6, bottom:-30 - extraRows * 6, near:1, far:120 });
   sun.shadow.camera.updateProjectionMatrix();
