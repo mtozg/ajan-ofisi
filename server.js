@@ -36,6 +36,7 @@ require('./sunucu/tasima')(O);
 require('./sunucu/guncelle')(O);
 require('./sunucu/teslimler')(O);
 require('./sunucu/marka')(O);
+require('./sunucu/kullanim')(O);
 O.ajanlariTara();
 O.kurtar();
 setInterval(() => { O.ajanlariTara(); O.yayinla(); }, 5000); // ajan dosyası eklenip silinirse ofis kendiliğinden güncellenir
@@ -117,6 +118,7 @@ rota('POST', /^\/api\/toplanti$/, (m, b) => O.toplantiBaslat(b));
 rota('POST', /^\/api\/komut$/, (m, b) => O.komut(b));
 // Onaylar ve bildirimler
 rota('POST', /^\/api\/is\/([\w-]+)\/beklenen-kapat$/, m => (O.beklenenKapat(m[1]), { ok: true }));
+rota('GET', /^\/api\/kullanim$/, () => O.kullanimDurumu());
 rota('POST', /^\/api\/proje\/([\w-]+)\/marka$/, (m, b) => O.markaKaydet(m[1], b));
 rota('GET', /^\/api\/proje\/([\w-]+)\/ozet$/, (m, b, u) => O.ozet(m[1], u.searchParams.get('saat')));
 rota('GET', /^\/api\/proje\/([\w-]+)\/yerel-gorseller$/, m => O.yerelGorseller(m[1]));

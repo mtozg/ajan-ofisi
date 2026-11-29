@@ -752,6 +752,53 @@ function pcGorselKartlari(y) {
 }
 
 // ---------- Bildirimler ----------
+// ---------- Kullanım: abonelik sınırından ne kadar kaldı + token ortalamaları ----------
+let KUL = null;
+const kulRenk = kalan => kalan <= 15 ? '#dc2626' : kalan <= 40 ? '#f59e0b' : '#16a34a';
+const kalanSure = t => { if (!t) return ''; const dk = Math.max(0, Math.round((t - Date.now()) / 60e3)); return dk >= 1440 ? `${Math.floor(dk / 1440)} gün ${Math.floor(dk % 1440 / 60)} sa` : dk >= 60 ? `${Math.floor(dk / 60)} sa ${dk % 60} dk` : `${dk} dk`; };
+async function kullanimYukle() {
+  try { KUL = await api('/api/kullanim'); } catch { return; }
+  // Üstte hangisi daha azsa o görünür (5 saatlik ya da haftalık): asıl sınırlayan odur
+  const h = $('#kulHap'), s = KUL.sinir || {}, adaylar = [['5 saatlik', s.bes], ['Haftalık', s.hafta]].filter(x => x[1]);
+  if (!adaylar.length) { h.hidden = true; return; }
+  const [ad, w] = adaylar.sort((a, b) => b[1].kullanilan - a[1].kullanilan)[0], kalan = 100 - w.kullanilan;
+  h.hidden = false; h.querySelector('b').textContent = `%${kalan}`;
+  h.style.setProperty('--kul', kulRenk(kalan)); h.querySelector('.cubuk i').style.width = kalan + '%';
+  h.title = `${ad} sınırdan %${kalan} kaldı`;
+  if (yigin.length && yigin[yigin.length - 1].ad === 'kullanim') panelCiz(false);
+}
+setInterval(kullanimYukle, 120e3); setTimeout(kullanimYukle, 1500);
+$('#kulHap').onclick = () => ac('kullanim', null, true);
+
+PANEL.kullanim = {
+  ciz() {
+    const k = KUL;
+    if (!k) return { baslik: '⚡ Kullanım', govde: bos('Yükleniyor…') };
+    const s = k.sinir || {}, t = k.token;
+    const pen = (ad, w, kalanTok) => w ? kart(`<div class="satir"><div class="sol"><b>${ad}: %${100 - w.kullanilan} kaldı</b><small>%${w.kullanilan} kullanıldı${w.sifirlanma ? ` · ${kalanSure(w.sifirlanma)} sonra sıfırlanır` : ''}</small></div></div>
+      <div class="kulbar"><i style="width:${100 - w.kullanilan}%;background:${kulRenk(100 - w.kullanilan)}"></i></div>
+      ${kalanTok ? `<p class="not">Kalan ≈ ${tok(kalanTok)} token (kaba tahmin)</p>` : ''}`) : '';
+    const sinirVar = s.bes || s.hafta;
+    return {
+      baslik: '⚡ Kullanım', alt: 'Claude aboneliğinin sınırları ve ofisteki işlerin harcaması',
+      govde: `<h4>🔋 Kalan</h4>
+        ${sinirVar ? pen('5 saatlik pencere', s.bes, k.kalanTahmin.besSaat) + pen('Haftalık', s.hafta, k.kalanTahmin.hafta) + (s.haftaOpus ? pen('Haftalık (Opus)', s.haftaOpus) : '') + (s.haftaSonnet ? pen('Haftalık (Sonnet)', s.haftaSonnet) : '')
+          : bos('Sınır bilgisi okunamadı. Bir iş çalıştırınca ya da Claude Code\'a tekrar giriş yapınca gelir.')}
+        ${sinirVar && k.sinir.kaynak === 'is' ? '<p class="not">Bilgi, son çalışan işten geldi; birkaç dakika eski olabilir.</p>' : ''}
+        <h4>📊 Ofisteki işlerin harcaması</h4>
+        <div class="kulsayi">
+          <div><b>${tok(t.isBasiOrtalama)}</b><small>iş başına ortalama token (7 gün)</small></div>
+          <div><b>${tok(t.besSaat)}</b><small>son 5 saat · ${t.besSaatIs} iş</small></div>
+          <div><b>${tok(t.gun)}</b><small>son 24 saat · ${t.gunIs} iş</small></div>
+          <div><b>${tok(t.hafta)}</b><small>son 7 gün · ${t.haftaIs} iş</small></div>
+        </div>
+        ${k.kalanIsTahmin.besSaat ? `<p class="not">Bu hızla 5 saatlik pencerede yaklaşık <b>${k.kalanIsTahmin.besSaat} iş</b> daha yapılabilir.</p>` : ''}
+        <p class="not">Yüzdeler Claude'un kendi sayacından gelir; bulutta ve telefonda yaptıkların da buna dahil. Token sayıları ve tahminler ise sadece ofisteki işlerden hesaplanır.</p>
+        <button class="b tam" data-act="kullanimYenile">🔄 Yenile</button>`,
+    };
+  },
+};
+
 PANEL.bildirimler = {
   ciz() {
     const ik = { onay: '⚠️', hata: '🔴', tamam: '✅', inceleme: '🟡', rapor: '📋', son_tarih: '⏰', bilgi: '🔄', uyari: '⚠️' };
@@ -921,6 +968,7 @@ document.addEventListener('click', async e => {
       case 'projeSec': projeDegis(id); toast('Proje açıldı'); break;
       case 'markaRenkOto': markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { renk: '' })); toast('Renk logodan alınacak'); break;
       case 'markaLogoSil': markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { logo: '' })); toast('Klasördeki logo kullanılacak'); break;
+      case 'kullanimYenile': await kullanimYukle(); panelCiz(false); break;
       case 'varsayilan': await api(`/api/proje/${V.proje.id}/varsayilan`, {}); toast('Açılış projesi yapıldı'); break;
       case 'bildirim': {
         await api(`/api/bildirim/${id}/oku`, {}).catch(() => {});

@@ -55,6 +55,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 #projeDugme small{display:block;font-size:11.5px;color:var(--gri);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #projeDugme small i{font-style:normal;color:var(--turuncu)}
 #projeDugme .ok{color:var(--gri);font-size:12px}
+#kulHap{height:46px;min-width:74px;padding:6px 10px;border-radius:14px;border:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(15,23,42,.14);cursor:pointer;flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px;color:#0f172a}
+#kulHap .ust{white-space:nowrap}#kulHap .cubuk{display:block;height:5px;border-radius:3px;background:rgba(15,23,42,.1);overflow:hidden}#kulHap .cubuk i{display:block;height:100%;background:var(--kul,#16a34a);width:0}
+.kulbar{height:10px;border-radius:5px;background:rgba(15,23,42,.08);overflow:hidden;margin:6px 0 4px}.kulbar i{display:block;height:100%;border-radius:5px}
+.kulsayi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kulsayi div{background:rgba(15,23,42,.04);border-radius:12px;padding:10px}.kulsayi b{display:block;font-size:18px}.kulsayi small{color:#64748b}
 .yuvarlak{width:46px;height:46px;border-radius:14px;border:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(15,23,42,.14);font-size:19px;cursor:pointer;position:relative;flex:none}
 .say{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
 #projeMenu{position:fixed;z-index:9;top:calc(env(safe-area-inset-top) + 64px);left:10px;width:min(330px,calc(100% - 20px));background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(15,23,42,.25);padding:6px;max-height:60vh;overflow:auto}
@@ -265,6 +269,7 @@ code.kucuk{font-size:11px;display:block;margin-top:6px}
 
 <div id="ust">
   <button id="projeDugme" aria-label="Proje değiştir"><span class="logo">🏢</span><span class="yazi"><b id="projeAd">Yükleniyor…</b><small><span id="ozetSatir"></span> <i id="projeKat"></i></small></span><span class="ok">▾</span></button>
+  <button id="kulHap" aria-label="Kullanım" hidden><span class="ust">⚡ <b>–</b></span><span class="cubuk"><i></i></span></button>
   <button class="yuvarlak" id="zil" aria-label="Bildirimler">🔔<span class="say" id="zilSay" hidden>0</span></button>
 </div>
 <div id="projeMenu" hidden></div>

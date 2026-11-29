@@ -16,6 +16,7 @@ function oldur(child) {
   else { try { child.kill('SIGTERM'); } catch {} setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 4000); }
 }
 
+const LIMIT = require('../limit-durumu');
 module.exports = {
   id: 'claude-code',
   ad: 'Claude Code (bu bilgisayarda)',
@@ -86,6 +87,7 @@ module.exports = {
       let m; try { m = JSON.parse(s); } catch { return; }
       if (m.type === 'system' && m.subtype === 'init') { kayit('oturum', 'Claude Code başladı' + (m.model ? ' · ' + m.model : ''), { oturum: m.session_id }); return; }
       if (m.type === 'result') { sonuc = m; return; }
+      if (m.type === 'rate_limit_event' && m.rate_limit_info) { const r = m.rate_limit_info; LIMIT.son[r.rateLimitType || 'genel'] = { ...r, zaman: Date.now() }; LIMIT.zaman = Date.now(); return; }
       const ajanKod = m.parent_tool_use_id ? gorevAjan.get(m.parent_tool_use_id) || '' : '';
       const icerik = m.message && Array.isArray(m.message.content) ? m.message.content : [];
       if (m.type === 'assistant') {
