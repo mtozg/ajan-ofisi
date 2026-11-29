@@ -442,13 +442,16 @@ function build(y) {
   ZC = zc;
   // zemin ve duvarlar
   box(world, W + .8, .7, D + .8, '#343a44', 0, -.5, zc, { cast:false });
-  box(world, W, .3, D, '#e9e5df', 0, -.15, zc, { cast:false, m:{ roughness:.55 } });
+  box(world, W, .3, D, null, 0, -.15, zc, { cast:false, material: MARKA.zemin });
   const tiles = new THREE.GridHelper(W, 20, '#d9d3ca', '#d9d3ca'); tiles.scale.z = D / W; tiles.position.set(0, .011, zc); world.add(tiles);
   const WH = 8;
-  box(world, W, WH, .4, '#f3f1ed', 0, WH/2, zMin);
-  box(world, .4, WH, D, '#f3f1ed', -W/2, WH/2, zc);
-  box(world, W + .2, .16, .5, '#f2b13a', 0, WH + .08, zMin, { cast:false });
-  box(world, .5, .16, D + .2, '#f2b13a', -W/2, WH + .08, zc, { cast:false });
+  box(world, W, WH, .4, null, 0, WH/2, zMin, { material: MARKA.duvar });
+  box(world, .4, WH, D, null, -W/2, WH/2, zc, { material: MARKA.duvar });
+  box(world, W + .2, .16, .5, null, 0, WH + .08, zMin, { cast:false, material: MARKA.serit });
+  box(world, .5, .16, D + .2, null, -W/2, WH + .08, zc, { cast:false, material: MARKA.serit });
+  tabela = tabelaKur(zMin); markaImza = '';
+  // koridorda proje renginde ince halı
+  box(world, 2.6, .02, zMax - zMin - 3, null, 0, .012, zc + 1, { cast:false, material: MARKA.hali });
   const winM = { emissive:'#8cc8f0', emissiveIntensity:.3, roughness:.1 };
   for (const lvl of [2.6, 6.2]) {
     for (let x = -16; x <= 16.1; x += 8) {
@@ -523,6 +526,89 @@ function halkaYap(renk, op) {
   m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 5; world.add(m); return m;
 }
 
+/* ================= Proje markası: arka duvarda logo + isim tabelası, hafif proje rengi ================= */
+const TABAN = { zemin: '#e9e5df', duvar: '#f3f1ed', serit: '#f2b13a' };
+const MARKA = {
+  zemin: new THREE.MeshStandardMaterial({ color: TABAN.zemin, roughness: .55 }),
+  duvar: new THREE.MeshStandardMaterial({ color: TABAN.duvar, roughness: .72 }),
+  serit: new THREE.MeshStandardMaterial({ color: TABAN.serit, roughness: .72 }),
+  hali: new THREE.MeshStandardMaterial({ color: TABAN.zemin, roughness: .95 }),
+};
+let tabela = null, markaImza = '', markaSira = 0;
+function tabelaKur(zMin) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 2.4), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .55 }));
+  m.position.set(-.6, 4.5, zMin + .37); world.add(m);
+  return { c, tex, m };
+}
+const karistir = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+// Logodaki en baskın canlı renk (gri/siyah/beyaz pikseller sayılmaz)
+function logoRengi(img) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 48, 48);
+    const d = g.getImageData(0, 0, 48, 48).data, kutu = {};
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const col = new THREE.Color(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255), hsl = {}; col.getHSL(hsl);
+      if (hsl.s < .35 || hsl.l < .2 || hsl.l > .85) continue;
+      const k = Math.floor(hsl.h * 18); (kutu[k] = kutu[k] || { n: 0, r: 0, g: 0, b: 0 });
+      kutu[k].n++; kutu[k].r += d[i]; kutu[k].g += d[i + 1]; kutu[k].b += d[i + 2];
+    }
+    const en = Object.values(kutu).sort((a, b) => b.n - a.n)[0];
+    if (!en || en.n < 20) return '';
+    const col = new THREE.Color(en.r / en.n / 255, en.g / en.n / 255, en.b / en.n / 255), hsl = {}; col.getHSL(hsl);
+    col.setHSL(hsl.h, Math.min(.85, Math.max(.55, hsl.s)), Math.min(.52, Math.max(.4, hsl.l)));
+    return '#' + col.getHexString();
+  } catch { return ''; }
+}
+function tabelaCiz(ad, alt, renk, img) {
+  if (!tabela) return;
+  const { c, tex } = tabela, g = c.getContext('2d'), W = c.width, H = c.height, r = 36;
+  g.clearRect(0, 0, W, H);
+  g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, r);
+  g.fillStyle = karistir('#111827', renk || '#111827', .12); g.fill();
+  g.lineWidth = 6; g.strokeStyle = renk || '#475569'; g.stroke();
+  let x = 56;
+  if (img) {
+    const s = H - 72;
+    g.save(); g.beginPath(); g.roundRect(x, 36, s, s, 28); g.clip(); g.drawImage(img, x, 36, s, s); g.restore();
+    x += s + 44;
+  }
+  const font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif';
+  let boy = 104; g.font = `700 ${boy}px ${font}`;
+  while (g.measureText(ad).width > W - x - 50 && boy > 44) { boy -= 4; g.font = `700 ${boy}px ${font}`; }
+  g.fillStyle = '#f8fafc'; g.textBaseline = 'middle';
+  g.fillText(ad, x, alt ? H / 2 - 22 : H / 2 + 4);
+  if (alt) { g.font = `500 40px ${font}`; g.fillStyle = renk ? karistir(renk, '#ffffff', .35) : '#cbd5e1'; g.fillText(alt.length > 40 ? alt.slice(0, 39) + '…' : alt, x + 2, H / 2 + 52); }
+  tex.needsUpdate = true;
+}
+function renkUygula(renk) {
+  MARKA.zemin.color.set(renk ? karistir(TABAN.zemin, renk, .12) : TABAN.zemin);
+  MARKA.duvar.color.set(renk ? karistir(TABAN.duvar, renk, .1) : TABAN.duvar);
+  MARKA.serit.color.set(renk || TABAN.serit);
+  MARKA.hali.color.set(renk ? karistir(TABAN.zemin, renk, .32) : TABAN.zemin);
+}
+function markaUygula(p) {
+  const m = p.marka || {};
+  const imza = [p.id, p.ad, p.kategori, m.renk, m.logo, m.surum].join('|');
+  if (imza === markaImza) return;
+  markaImza = imza;
+  const sira = ++markaSira;
+  const bitir = img => {
+    if (sira !== markaSira) return;
+    const renk = m.renk || (img && logoRengi(img)) || '';
+    renkUygula(renk);
+    document.dispatchEvent(new CustomEvent('markaRengi', { detail: renk }));
+    tabelaCiz(p.ad, p.kategori || '', renk, img);
+  };
+  if (!m.logo) return bitir(null);
+  const img = new Image();
+  img.onload = () => bitir(img); img.onerror = () => bitir(null);
+  img.src = `/api/proje/${encodeURIComponent(p.id)}/logo?v=${m.surum || 0}`;
+}
+
 /* ================= Veriyi sahneye yansıt ================= */
 let veri = null, secili = null, etiketModu = 'hepsi';
 const tumMasalar = () => [...odalar.flatMap(o => o.masalar), yonetici].filter(Boolean);
@@ -530,6 +616,7 @@ function guncelle(v, sec) {
   veri = v; secili = sec || null;
   const imza = JSON.stringify(v.yerlesim);
   if (imza !== yerlesimImza) { const ilk = !yerlesimImza; yerlesimImza = imza; build(v.yerlesim); if (ilk) kameraYukle(); }
+  markaUygula(v.proje);
   const deps = new Map((v.proje.departmanlar || []).map(d => [d.oda, d]));
   const ajanlar = new Map(v.ajanlar.map(a => [a.id, a]));
   const toplantidakiler = new Set(v.toplanti ? v.toplanti.katilimcilar : []);
@@ -548,7 +635,11 @@ function guncelle(v, sec) {
     if (!a) { for (const s of m.ekranlar) if (s.material.map !== SCREEN.kapali) { s.material.map = SCREEN.kapali; s.material.needsUpdate = true; } m.bubble.visible = false; m.durum = 'bos'; continue; }
     const s = a.durum, st = DURUM[s] || DURUM.bos;
     const aktif = !['bos', 'cevrimdisi'].includes(s);
-    const sub = aktif ? (a.is || st.t) : (s === 'cevrimdisi' ? st.t : '');
+    // Çalışırken son 3 dakikadaki hareketi göster (ne yaptığı), yoksa işin adı
+    const taze = a.sonHareket && a.guncelleme && Date.now() - a.guncelleme < 180e3;
+    const hareket = taze ? String(a.sonHareket).replace(/^(\S+) (Okuyor|Yazıyor|Düzenliyor): /, '$1 $2 ') : '';
+    const kisalt = t => (t && t.length > 34 ? t.slice(0, 33) + '…' : t);
+    const sub = aktif ? kisalt(hareket || a.is || st.t) : (s === 'cevrimdisi' ? st.t : '');
     const gizle = etiketModu === 'calisanlar' && !aktif && !(secili && secili.id === a.id);
     const cls = 'tag ' + s + (m.boss ? ' boss' : '') + (secili && secili.tur === 'ajan' && secili.id === a.id ? ' sel' : '') + (sub ? '' : ' kisa') + (gizle ? ' gizli' : '');
     if (m.el.className !== cls) m.el.className = cls;

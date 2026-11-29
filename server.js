@@ -35,6 +35,7 @@ require('./sunucu/goruntu')(O);
 require('./sunucu/tasima')(O);
 require('./sunucu/guncelle')(O);
 require('./sunucu/teslimler')(O);
+require('./sunucu/marka')(O);
 O.ajanlariTara();
 O.kurtar();
 setInterval(() => { O.ajanlariTara(); O.yayinla(); }, 5000); // ajan dosyası eklenip silinirse ofis kendiliğinden güncellenir
@@ -116,6 +117,7 @@ rota('POST', /^\/api\/toplanti$/, (m, b) => O.toplantiBaslat(b));
 rota('POST', /^\/api\/komut$/, (m, b) => O.komut(b));
 // Onaylar ve bildirimler
 rota('POST', /^\/api\/is\/([\w-]+)\/beklenen-kapat$/, m => (O.beklenenKapat(m[1]), { ok: true }));
+rota('POST', /^\/api\/proje\/([\w-]+)\/marka$/, (m, b) => O.markaKaydet(m[1], b));
 rota('GET', /^\/api\/proje\/([\w-]+)\/ozet$/, (m, b, u) => O.ozet(m[1], u.searchParams.get('saat')));
 rota('GET', /^\/api\/proje\/([\w-]+)\/yerel-gorseller$/, m => O.yerelGorseller(m[1]));
 rota('GET', /^\/api\/proje\/([\w-]+)\/teslimler$/, (m, b, u) => O.teslimler(m[1], u.searchParams.get('yenile') === '1'));
@@ -184,6 +186,13 @@ const sunucu = http.createServer(async (req, res) => {
         const r = O.yerelGorsel(g[1], u.searchParams.get('yol') || '');
         if (!r) { res.writeHead(404); return res.end(); }
         res.writeHead(200, { 'Content-Type': r.tip, 'Cache-Control': 'private, max-age=60' });
+        return res.end(r.veri);
+      } }
+    { const g = req.method === 'GET' && /^\/api\/proje\/([\w-]+)\/logo$/.exec(p);
+      if (g) {
+        const r = O.markaLogo(g[1]);
+        if (!r) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { 'Content-Type': r.tip, 'Cache-Control': 'private, max-age=300', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" });
         return res.end(r.veri);
       } }
     { const g = req.method === 'GET' && /^\/api\/proje\/([\w-]+)\/gorsel$/.exec(p);

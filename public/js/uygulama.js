@@ -24,6 +24,7 @@ const once = t => {
 };
 const para = n => '$' + (Number(n) || 0).toFixed(n >= 10 ? 0 : 2);
 const sayi = n => (Number(n) || 0).toLocaleString('tr-TR');
+const tok = n => { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' mn' : n >= 1e3 ? Math.round(n / 1e3) + ' bin' : String(n); };
 const nokta = s => `<span class="nokta" style="background:${(DURUM[s] || DURUM.bos).c}"></span>`;
 const durumYazi = s => (DURUM[s] || DURUM.bos).t;
 const ajanAd = id => id === 'main' ? (V && V.yonetici) || 'Genel Yönetici' : ((V && (V.ajanlar.find(a => a.id === id) || V.tumAjanlar.find(a => a.id === id))) || {}).ad || id || '—';
@@ -82,6 +83,7 @@ function sec(s, odakla) {
   if (odakla !== false) sahne.odakla(s);
   sahneGuncelle();
 }
+document.addEventListener('markaRengi', e => { const d = $('#projeDugme'); if (d) d.style.setProperty('--proje', e.detail || 'transparent'); });
 function sahneGuncelle() { if (V) sahne.guncelle(V, secim); }
 
 /* ================= veri akışı ================= */
@@ -113,6 +115,8 @@ function ciz() {
   sahneGuncelle();
   // üst çubuk
   $('#projeAd').textContent = V.proje.ad;
+  { const m = V.proje.marka || {}, lg = $('#projeDugme .logo'), k = m.logo ? `/api/proje/${encodeURIComponent(V.proje.id)}/logo?v=${m.surum || 0}` : '';
+    if (lg.dataset.k !== k) { lg.dataset.k = k; lg.innerHTML = k ? `<img src="${k}" alt="" onerror="this.parentNode.textContent='🏢'">` : '🏢'; } }
   $('#projeKat').textContent = V.proje.kategori || (V.proje.durum !== 'aktif' ? (V.proje.durum === 'beklemede' ? 'Beklemede' : 'Arşivde') : '');
   const ok = V.okunmamis; $('#zilSay').textContent = ok > 9 ? '9+' : ok; $('#zilSay').hidden = !ok;
   const on = V.onaylar.length;
@@ -176,7 +180,7 @@ const alan = (etiket, ic, ipucu) => `<label class="alan"><span>${etiket}</span>$
 const ajanSecenek = (bosYazi = 'Seç…', yoneticiDahil) => [['', bosYazi], ...V.ajanlar.filter(a => yoneticiDahil || a.id !== 'main').map(a => [a.id, a.ad + (a.rol ? ' · ' + a.rol : '')])];
 const akisSatiri = e => `<div class="akis"><span class="zaman">${saat(e.t)}</span><span><b>${esc(e.ad || ajanAd(e.ajan))}</b> ${esc(e.metin)}</span></div>`;
 function isSatiri(c) {
-  return satir(`<b>${esc(c.ad)}</b><small>${esc(TUR_ADI[c.tur] || c.tur)} · ${tarih(c.olusturma)}${c.maliyet ? ' · ' + para(c.maliyet) : ''}</small>`, rozet(c.plan && c.durum === 'hazir' && !c.uygulandi ? 'Plan hazır' : IS_DURUM[c.durum] || c.durum, c.plan && !c.uygulandi && c.durum === 'hazir' ? '#f59e0b' : IS_RENK[c.durum]), `data-ac="is" data-id="${c.id}"`);
+  return satir(`<b>${esc(c.ad)}</b><small>${esc(TUR_ADI[c.tur] || c.tur)} · ${tarih(c.olusturma)}${(c.girdi_token || c.cikti_token) ? ' · ' + tok((c.girdi_token || 0) + (c.cikti_token || 0)) + ' token' : ''}</small>`, rozet(c.plan && c.durum === 'hazir' && !c.uygulandi ? 'Plan hazır' : IS_DURUM[c.durum] || c.durum, c.plan && !c.uygulandi && c.durum === 'hazir' ? '#f59e0b' : IS_RENK[c.durum]), `data-ac="is" data-id="${c.id}"`);
 }
 const TUR_ADI = { ofis: 'Hızlı rapor', rapor: 'Rapor', gorev: 'İş', toplanti: 'Toplantı', ozet: 'Toplantı özeti', plan: 'Komut' };
 function gorevSatiri(g) {
@@ -247,7 +251,7 @@ PANEL.ajan = {
           <form data-form="masa" data-id="${a.id}" class="iki">${alan('Departman', sec_('departman', V.proje.departmanlar.map(d => [d.id, d.ad]), at.departman_id))}${alan('Masa no', `<input type="number" name="masa" min="1" max="12" value="${(at.masa ?? 0) + 1}">`)}<button class="b">Taşı</button></form>
           <h4>Bu projedeki izinleri</h4>
           <form data-form="ajanIzin" data-id="${a.id}">${izinTablosu(a.izinler)}<button class="b tam">İzinleri kaydet</button></form>
-          <h4>Kullanım</h4>${kart(`<div class="sayilar"><div><b>${sayi(p.kullanim.is)}</b><small>iş</small></div><div><b>${sayi(p.kullanim.token)}</b><small>token</small></div><div><b>${para(p.kullanim.maliyet)}</b><small>maliyet</small></div></div>`)}
+          <h4>Kullanım</h4>${kart(`<div class="sayilar"><div><b>${sayi(p.kullanim.is)}</b><small>iş</small></div><div><b>${sayi(p.kullanim.token)}</b><small>token</small></div></div>`)}
           <h4>Çalıştığı projeler</h4>${p.atamalar.filter(x => x.aktif).map(x => satir(esc(x.proje_ad), esc(x.departman_ad || ''))).join('') || bos('—')}
           <div class="tehlike"><button class="b" data-act="cikar" data-id="${a.id}">Bu projeden çıkar</button><button class="b kirmizi" data-act="sil" data-id="${a.id}" data-ad="${esc(p.ajan.ad)}">Kalıcı olarak kaldır</button></div>
           <p class="not">Kaldırılan çalışanın geçmişi silinmez; ajan dosyası çöp klasörüne taşınır.</p>`;
@@ -490,7 +494,7 @@ PANEL.is = {
     if (['hata', 'iptal'].includes(durum) && c.tur !== 'ofis') e.push(`<button class="b ana" data-act="isTekrar" data-id="${c.id}">↻ Tekrar dene</button>`);
     if (plan && durum === 'hazir' && !c.ayar.uygulandi) e.push(`<button class="b ana" data-act="planUygula" data-id="${c.id}">✓ Planı uygula</button>`);
     return {
-      baslik: esc(c.ad), alt: `${rozet(IS_DURUM[durum] || durum, IS_RENK[durum])} · ${esc(TUR_ADI[c.tur] || c.tur)} · ${c.hedef ? esc(ajanAd(c.hedef)) : esc(V.yonetici)}${c.maliyet ? ' · ' + para(c.maliyet) : ''}`,
+      baslik: esc(c.ad), alt: `${rozet(IS_DURUM[durum] || durum, IS_RENK[durum])} · ${esc(TUR_ADI[c.tur] || c.tur)} · ${c.hedef ? esc(ajanAd(c.hedef)) : esc(V.yonetici)}${(c.girdi_token || c.cikti_token) ? ' · ' + tok((c.girdi_token || 0) + (c.cikti_token || 0)) + ' token' : ''}`,
       govde: `${c.talimat && c.tur !== 'ofis' ? `<details class="kart"><summary>Talimat</summary><div class="metin">${esc(c.talimat)}</div></details>` : ''}
         ${c.hata ? kart(`<b class="kirmizi">Hata:</b> ${esc(c.hata)}`) : ''}
         ${plan && c.ayar.cevap ? `<h4>Cevap</h4>${kart(`<div class="metin md">${md(cevapDuzenle(c.sonuc || ''))}</div>`)}` : ''}
@@ -615,10 +619,21 @@ PANEL.ayarlar = {
         <h4>Ne yapabilsinler?</h4>${izinTablosu(p.izinler)}
         <p class="not"><b>Serbest:</b> sormadan yapar. <b>Onayımla:</b> her seferinde sana sorar. <b>Kapalı:</b> hiç yapamaz. Çalışana özel ayar, çalışanın profilinden yapılır.</p>
         <button class="b ana tam">Kaydet</button></form>
-        ${p.id !== V.varsayilanProje ? `<button class="b tam" data-act="varsayilan">⭐ Açılışta bu proje gelsin</button>` : ''}`,
+        ${p.id !== V.varsayilanProje ? `<button class="b tam" data-act="varsayilan">⭐ Açılışta bu proje gelsin</button>` : ''}
+        ${markaAyar(p)}`,
     };
   },
 };
+
+const markaYenile = m => { if (!m) return; delete m.yol; V.proje.marka = m; sahneGuncelle(); panelCiz(false); };
+// Ofis görünümü: logo (duvardaki tabela) ve proje rengi
+function markaAyar(p) {
+  const m = p.marka || {};
+  return `<h4>🎨 Ofis görünümü</h4>${kart(`<div class="markaon">${m.logo ? `<img src="/api/proje/${encodeURIComponent(p.id)}/logo?v=${m.surum || 0}" alt="">` : '<span>Logo yok</span>'}<p class="not">${m.logo ? (m.kendi ? 'Yüklediğin logo kullanılıyor.' : 'Logo proje klasöründen bulundu.') : 'Proje klasöründe logo bulunamadı.'} Ofisin arka duvarındaki tabelada görünür.</p></div>
+    <div class="dugmeler"><label class="b kucuk">📁 Logo yükle<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-degis="markaLogo" hidden></label>${m.kendi ? '<button class="b kucuk" data-act="markaLogoSil">Klasördekine dön</button>' : ''}</div>
+    <div class="dugmeler"><label class="b kucuk">🎨 Renk seç <input type="color" value="${esc(m.renk || '#f2b13a')}" data-degis="markaRenk"></label><button class="b kucuk ${m.renk ? '' : 'ana'}" data-act="markaRenkOto">Logodan al</button></div>
+    <p class="not">${m.renk ? 'Seçtiğin renk kullanılıyor.' : 'Renk logodan otomatik alınıyor.'} Zemine ve duvarlara hafifçe yansır.</p>`)}`;
+}
 
 // ---------- Komuta merkezi ----------
 PANEL.komuta = {
@@ -626,8 +641,7 @@ PANEL.komuta = {
     const g = V.genel;
     return {
       baslik: '📊 Komuta merkezi', alt: 'Tüm projeler',
-      govde: `<div class="sayilar kutular">${[[g.aktifProje, 'aktif proje'], [g.toplamAjan, 'çalışan'], [g.calisan, 'şu an çalışıyor'], [g.bekleyen, 'sırada'], [g.onayBekleyen, 'onay bekliyor', g.onayBekleyen ? 'turuncu' : ''], [g.aktifGorev, 'aktif görev'], [g.basarisizGorev, 'başarısız', g.basarisizGorev ? 'kirmizi' : ''], [para(g.buAyMaliyet), 'bu ay'], [sayi(g.token), 'toplam token']].map(([v, t, c]) => `<div class="${c || ''}"><b>${v}</b><small>${t}</small></div>`).join('')}</div>
-        <p class="not">Maliyet, Claude Code’un bildirdiği tahmini tutardır. Claude aboneliğiyle kullanıyorsan ayrıca ödeme çıkmaz.</p>
+      govde: `<div class="sayilar kutular">${[[g.aktifProje, 'aktif proje'], [g.toplamAjan, 'çalışan'], [g.calisan, 'şu an çalışıyor'], [g.bekleyen, 'sırada'], [g.onayBekleyen, 'onay bekliyor', g.onayBekleyen ? 'turuncu' : ''], [g.aktifGorev, 'aktif görev'], [g.basarisizGorev, 'başarısız', g.basarisizGorev ? 'kirmizi' : ''], [tok(g.token), 'toplam token']].map(([v, t, c]) => `<div class="${c || ''}"><b>${v}</b><small>${t}</small></div>`).join('')}</div>
         <h4>Projeler</h4>${g.projeOzet.map(p => kart(`<div class="satir" data-act="projeSec" data-id="${p.id}"><div class="sol"><b>${esc(p.ad)}</b><small>${p.ajan} çalışan · ${p.calisan} çalışıyor · ${p.acikGorev} açık görev</small></div><div class="sag">${p.onay ? rozet(p.onay + ' onay', '#f59e0b') : ''}${p.basarisiz ? rozet(p.basarisiz + ' hata', '#ef4444') : ''}${p.inceleme ? rozet(p.inceleme + ' inceleme', '#a78bfa') : ''}</div></div>`)).join('')}`,
     };
   },
@@ -636,6 +650,15 @@ PANEL.komuta = {
 // ---------- Özet: kim ne yaptı, ne bitti, senden ne bekleniyor ----------
 let ozetSaat = 24;
 try { ozetSaat = Number(localStorage.getItem('ozetSaat')) || 24; } catch {}
+// GitHub'a gönderilmiş her şey (bulutta ya da PC'de yapılmış fark etmez)
+function githubBolum(g, t) {
+  if (!g || (!g.dallar.length && !g.birlesen.length)) return '';
+  const url = (t && t.github) || '';
+  const bir = g.birlesen.map(b => `<div class="satir"><div class="sol"><b>🔀 ${esc(b.konu || b.dal)}</b><small>Birleştirildi${b.pr ? ' · #' + b.pr : ''} · ${once(b.zaman)}</small></div></div>`).join('');
+  const dal = g.dallar.map(d => `<${url ? `a href="${esc(url + '/tree/' + d.ad)}" target="_blank" rel="noopener"` : 'div'} class="satir"><div class="sol"><b>📝 ${esc(d.son)}</b><small>${d.kayit ? d.kayit + ' yeni kayıt · ' : ''}${once(d.zaman)}</small></div>${url ? '<div class="sag">↗</div></a>' : '</div>'}`).join('');
+  return `<h4>☁️ GitHub'da olanlar (bulut + PC)</h4><p class="not">PC kapalıyken bulutta yapılanlar da burada görünür.</p>${kart(bir + dal)}`;
+}
+
 PANEL.ozet = {
   nav: 'ozet',
   yukle: async () => {
@@ -648,7 +671,7 @@ PANEL.ozet = {
   },
   ciz(u) {
     const o = u.veri;
-    const ust = { baslik: '📋 İşler', alt: `${esc(V.proje.ad)} · son ${ozetSaat >= 48 ? ozetSaat / 24 + ' gün' : ozetSaat + ' saat'}` };
+    const ust = { baslik: '📋 İşler', alt: `${esc(V.proje.ad)} · son ${ozetSaat >= 48 ? ozetSaat / 24 + ' gün' : ozetSaat + ' saat'}${o.kullanim ? ` · ${o.kullanim.is} iş · ${tok(o.kullanim.token)} token` : ''}` };
     if (!o) { ust.govde = bos('Yükleniyor…'); return ust; }
     // Açıkken 20 sn'de bir sessizce tazele
     if (!u.tazeleniyor && Date.now() - (o.zaman || 0) > 20000) { u.tazeleniyor = true; PANEL.ozet.yukle().then(v => { if (v) u.veri = v; u.tazeleniyor = false; if (yigin[yigin.length - 1] === u) panelCiz(false); }).catch(() => { u.tazeleniyor = false; }); }
@@ -670,6 +693,7 @@ PANEL.ozet = {
       <h4>✅ Bitenler (${o.biten.length})</h4>${kisi.length ? `<p class="not">${kisi.map(([k, n]) => `<b>${esc(k)}</b>: ${n} iş`).join(' · ')}</p>` : ''}${o.biten.map(x => isKart(x, '✅')).join('') || bos('Bu sürede biten iş yok.')}
       ${o.sorunlu.length ? `<h4>❌ Yarım kalan / hata (${o.sorunlu.length})</h4>${o.sorunlu.map(x => isKart(x, '❌')).join('')}` : ''}
       ${o.cevaplar.length ? `<h4>💬 Son cevaplar</h4>${o.cevaplar.map(c => kart(`<div class="satir" data-ac="is" data-id="${c.id}"><div class="sol"><b>${esc(c.ad)}</b><small>${once(c.zaman)}</small></div><div class="sag">›</div></div><div class="ozetmetin">${esc(c.ozet)}</div>`)).join('')}` : ''}
+      ${githubBolum(o.github, t)}
       <h4>🗂️ Diğer</h4>
       <details><summary>🖼️ Bu PC'de yeni oluşan görseller (${y.gorseller.length})</summary>${pcGorselKartlari(y)}<button class="b tam" data-act="ozetYenile">🔄 Yenile</button></details>
       ${eskiDal.length ? `<details><summary>📦 Daha eski, birleşmemiş dallar (${eskiDal.length})</summary>${eskiDal.map(d => dalKarti(t, d)).join('')}</details>` : ''}
@@ -865,6 +889,8 @@ document.addEventListener('click', async e => {
       case 'sablonSec': { const u = yigin[yigin.length - 1]; u.sablon = t.dataset.kod; u.adim2 = true; panelCiz(true); break; }
       case 'departmanSil': if (confirm(`"${t.dataset.ad}" departmanı kaldırılsın mı?`)) { await api('/api/departman/' + id, undefined, 'DELETE'); toast('Kaldırıldı'); paneliKapat(); } break;
       case 'projeSec': projeDegis(id); toast('Proje açıldı'); break;
+      case 'markaRenkOto': markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { renk: '' })); toast('Renk logodan alınacak'); break;
+      case 'markaLogoSil': markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { logo: '' })); toast('Klasördeki logo kullanılacak'); break;
       case 'varsayilan': await api(`/api/proje/${V.proje.id}/varsayilan`, {}); toast('Açılış projesi yapıldı'); break;
       case 'bildirim': {
         await api(`/api/bildirim/${id}/oku`, {}).catch(() => {});
@@ -881,7 +907,16 @@ document.addEventListener('click', async e => {
 });
 function yenile() { const u = yigin[yigin.length - 1]; if (u) { if (PANEL[u.ad].yukle) PANEL[u.ad].yukle(u).then(v => { u.veri = v; panelCiz(false); }); } }
 
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
+  const dg = e.target.dataset.degis;
+  if (dg === 'markaRenk') { try { markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { renk: e.target.value })); toast('Renk kaydedildi'); } catch (er) { toast(er.message, true); } return; }
+  if (dg === 'markaLogo') {
+    const d = e.target.files && e.target.files[0]; if (!d) return;
+    if (d.size > 1e6) { toast('Logo en fazla 1 MB olmalı', true); return; }
+    const veri = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(d); });
+    try { markaYenile(await api(`/api/proje/${V.proje.id}/marka`, { logo: veri })); toast('Logo kaydedildi'); } catch (er) { toast(er.message, true); }
+    return;
+  }
   if (e.target.dataset.degis === 'zamanTur') { const f = e.target.closest('form'); f.querySelector('.zamanTalimat').hidden = e.target.value === 'ofis'; }
 });
 

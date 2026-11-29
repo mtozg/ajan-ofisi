@@ -365,7 +365,7 @@ module.exports = function islerKur(O) {
     return short(satirlar.slice(0, 3).join(' · '), n);
   };
   O.beklenenKapat = id => { const c = O.is(id); if (c) { isYaz(id, { ayar: { ...c.ayar, beklenenKapandi: now() } }); O.yayinla(); } };
-  O.ozet = (pid, saat = 24) => {
+  O.ozet = async (pid, saat = 24) => {
     const bas = now() - Math.max(1, Math.min(24 * 14, Number(saat) || 24)) * 3600e3;
     const isler = db.hepsi("SELECT * FROM calistirmalar WHERE proje_id=? AND (olusturma>=? OR bitis>=? OR durum IN ('calisiyor','sirada','duraklatildi')) ORDER BY COALESCE(bitis, olusturma) DESC LIMIT 200", pid, bas, bas).map(isSatir);
     const ad = id => id === 'main' ? (CFG.yoneticiAdi || 'Genel Yönetici') : ((O.ajan(id) || {}).ad || id);
@@ -397,7 +397,10 @@ module.exports = function islerKur(O) {
     const biten = isOlan.filter(c => c.durum === 'hazir' && (c.bitis || 0) >= bas).map(ayrinti);
     const kisiler = {};
     for (const b of biten) for (const k of b.kim) kisiler[k] = (kisiler[k] || 0) + 1;
+    const kul = db.bir("SELECT COUNT(*) AS n, COALESCE(SUM(girdi_token),0) + COALESCE(SUM(cikti_token),0) AS t FROM calistirmalar WHERE proje_id=? AND COALESCE(bitis, olusturma) >= ?", pid, bas);
+    const github = O.githubHareket ? await O.githubHareket(pid, bas).catch(() => null) : null;
     return {
+      kullanim: { is: kul.n, token: kul.t }, github,
       saat: Number(saat) || 24, bekleyen,
       calisiyor: isOlan.filter(c => ['calisiyor', 'sirada', 'duraklatildi'].includes(c.durum)).map(ayrinti),
       biten, kisiler,
@@ -405,6 +408,15 @@ module.exports = function islerKur(O) {
       cevaplar: isler.filter(c => c.tur === 'plan' && c.ayar.cevap && (c.bitis || 0) >= bas).slice(0, 5).map(c => ({ id: c.id, ad: c.ad || short(c.talimat, 60), ozet: kisaOzet(c.sonuc, 200), zaman: c.bitis })),
     };
   };
+
+  // Temizlik: 30 günden eski ayrıntılı iş kayıtları, olaylar ve okunmuş bildirimler silinir (işlerin sonuçları kalır)
+  const temizle = () => { try {
+    const s30 = now() - 30 * 864e5;
+    db.yap('DELETE FROM calistirma_kayitlari WHERE zaman < ?', s30);
+    db.yap('DELETE FROM olaylar WHERE zaman < ?', s30);
+    db.yap('DELETE FROM bildirimler WHERE okundu=1 AND zaman < ?', now() - 14 * 864e5);
+  } catch {} };
+  setTimeout(temizle, 60e3); setInterval(temizle, 24 * 3600e3);
 
   /* ================= Görevler ================= */
   const gorevSatir = r => r && { ...r, bagimliliklar: json(r.bagimliliklar, []), onay_gerekli: !!r.onay_gerekli };

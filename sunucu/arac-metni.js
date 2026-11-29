@@ -10,7 +10,18 @@ function aracMetni(name, i = {}) {
     case 'Write': return '📝 Yazıyor: ' + base(i.file_path);
     case 'Edit': case 'MultiEdit': return '✏️ Düzenliyor: ' + base(i.file_path);
     case 'NotebookEdit': return '✏️ Not defterini düzenliyor: ' + base(i.notebook_path);
-    case 'Bash': return '⌨️ Komut çalıştırıyor: ' + short(i.command, 50);
+    case 'Bash': {
+      const k = String(i.command || '');
+      if (/factory\.py|blender|\bbpy\b/i.test(k)) return '🎨 Model/görsel üretiyor';
+      if (/git\s+push/.test(k)) return "📤 GitHub'a gönderiyor";
+      if (/gh\s+pr\s+create/.test(k)) return '📬 PR açıyor';
+      if (/git\s+commit/.test(k)) return '💾 Kaydediyor (commit)';
+      if (/git\s+(worktree|checkout|switch)/.test(k)) return '🌿 Yeni çalışma dalı açıyor';
+      if (/npm\s+run\s+build|vite\s+build/.test(k)) return '🔨 Derliyor';
+      if (/npm\s+(ci|install)|pip\s+install/.test(k)) return '📦 Paket kuruyor';
+      if (/\b(test|playwright|jest|vitest)\b/.test(k)) return '🧪 Test ediyor';
+      return '⌨️ Komut çalıştırıyor: ' + short(k, 50);
+    }
     case 'Grep': return '🔍 Dosyalarda arıyor: ' + short(i.pattern, 40);
     case 'Glob': return '🗂️ Dosya buluyor: ' + short(i.pattern, 40);
     case 'WebSearch': return '🔎 İnternette arıyor: ' + short(i.query, 50);

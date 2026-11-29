@@ -60,13 +60,13 @@ module.exports = function goruntuKur(O) {
       kullanici: CFG.kullaniciAdi, yonetici: CFG.yoneticiAdi, saat: Date.now(),
       projeler: O.projeler().map(x => ({ id: x.id, ad: x.ad, kategori: x.kategori, durum: x.durum })),
       varsayilanProje: (O.varsayilanProje() || {}).id,
-      proje: { ...p, departmanlar: O.departmanlar(pid) },
+      proje: { ...p, departmanlar: O.departmanlar(pid), marka: (({ yol, ...m }) => m)(O.marka ? O.marka(pid) : {}) },
       yerlesim: O.yerlesim(),
       ajanlar,
       tumAjanlar: O.ajanlar().map(a => ({ id: a.id, kod: a.kod, ad: a.ad, rol: a.rol, kapsam: a.kapsam, durum: a.durum, renk: a.renk, aciklama: a.aciklama,
         projeler: db.hepsi('SELECT proje_id FROM atamalar WHERE ajan_id=? AND aktif=1', a.id).map(r => r.proje_id) })),
       akis: db.hepsi('SELECT * FROM olaylar WHERE proje_id=? ORDER BY id DESC LIMIT 30', pid).map(e => ({ t: e.zaman, ajan: e.ajan_id, ad: adOf(e.ajan_id), tur: e.tur, metin: e.metin, ek: json(e.ek, {}) })),
-      isler: db.hepsi('SELECT * FROM calistirmalar WHERE proje_id=? ORDER BY olusturma DESC LIMIT 40', pid).map(c => {
+      isler: db.hepsi("SELECT * FROM calistirmalar WHERE proje_id=? AND (olusturma > ? OR durum IN ('calisiyor','sirada','duraklatildi')) ORDER BY olusturma DESC LIMIT 40", pid, Date.now() - 7 * 864e5).map(c => {
         const ay = json(c.ayar, {});
         return { id: c.id, tur: c.tur, ad: c.ad, durum: c.durum, olusturma: c.olusturma, baslangic: c.baslangic, bitis: c.bitis, maliyet: c.maliyet, hedef: c.hedef, gorev: c.gorev_id, kaynak: c.kaynak, deneme: c.deneme, hata: (c.hata || '').slice(0, 200), plan: !!ay.plan, uygulandi: !!ay.uygulandi };
       }),

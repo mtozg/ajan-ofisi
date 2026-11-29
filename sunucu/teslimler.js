@@ -114,6 +114,28 @@ module.exports = function teslimlerKur(O) {
     return r.ok ? { veri: r.out, tip: TIP[path.extname(yol).toLowerCase()] || 'application/octet-stream' } : null;
   };
 
+  // GitHub'daki hareketler (bulutta ya da PC'de yapılan, GitHub'a gönderilmiş her şey): dallardaki yeni kayıtlar ve ana dala birleşenler
+  O.githubHareket = async (pid, bas) => {
+    const p = O.proje(pid);
+    if (!p || !p.klasor || !fs.existsSync(path.join(p.klasor, '.git'))) return { dallar: [], birlesen: [] };
+    const k = p.klasor, ana = await anaDal(k);
+    if (!ana) return { dallar: [], birlesen: [] };
+    const sn = Math.floor(bas / 1000);
+    const bir = await git(k, ['log', ana, '--first-parent', `--since=@${sn}`, '--format=%ct%x09%s%x09%b', '-n', '40']);
+    const birlesen = (bir.ok ? bir.out.split('\n') : []).filter(Boolean).map(l => { const [t, konu, govde] = l.split('\t'); const m = /Merge pull request #(\d+) from [^/]+\/(.+)/.exec(konu || ''); return { zaman: Number(t) * 1000, pr: m ? Number(m[1]) : null, dal: m ? m[2] : '', konu: m ? (govde || m[2]) : konu }; });
+    const ref = await git(k, ['for-each-ref', 'refs/remotes/origin', '--sort=-committerdate', '--format=%(refname:short)%09%(committerdate:unix)%09%(subject)']);
+    const dallar = [];
+    for (const l of (ref.ok ? ref.out.split('\n') : [])) {
+      const [dal, t, ...konu] = l.split('\t');
+      if (!dal || dal === ana || dal === 'origin' || dal === 'origin/HEAD' || Number(t) < sn) continue;
+      const say = await git(k, ['rev-list', '--count', `--since=@${sn}`, `${ana}..${dal}`]);
+      if (!(Number(say.out) > 0)) continue; // ana dala zaten birleşmiş
+      dallar.push({ ad: dal.replace(/^origin\//, ''), zaman: Number(t) * 1000, son: konu.join('\t'), kayit: Number(say.out) || 0 });
+      if (dallar.length >= 15) break;
+    }
+    return { dallar, birlesen };
+  };
+
   // PC'de yeni üretilmiş ama GitHub'a gönderilmemiş görseller (örn. work/ klasöründeki önizlemeler)
   const ATLA = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.cache', 'dist', 'build', '.next']);
   const yerelOnbellek = new Map();
