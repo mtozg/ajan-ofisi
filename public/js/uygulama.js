@@ -695,19 +695,31 @@ PANEL.ozet = {
     const kisi = Object.entries(o.kisiler || {});
     // Üç sekme: senden beklenen · görseller · olanlar
     const gDallar = dallar.filter(d => d.gorseller && d.gorseller.length);
-    const gSay = gDallar.reduce((n, d) => n + d.gorseller.length, 0) + y.gorseller.length;
-    ust.sekmeler = [['bekleyen', `⚠️ Bekleyen${bekSay ? ` (${bekSay})` : ''}`], ['gorsel', `🖼️ Görseller${gSay ? ` (${gSay})` : ''}`], ['olan', '📜 Olanlar']];
+    const gSay = gDallar.reduce((n, d) => n + d.gorseller.filter(g => (g.zaman || d.zaman) >= sinir).length, 0) + y.gorseller.filter(g => g.zaman >= sinir).length;
+    ust.sekmeler = [['bekleyen', `⚠️ Bekleyen${bekSay ? ` (${bekSay})` : ''}`], ['gorsel', `🖼️ Görseller${gSay ? ` (${gSay} yeni)` : ''}`], ['olan', '📜 Olanlar']];
     const s = u.sekme || 'bekleyen';
     if (s === 'bekleyen') ust.govde = `${bek || bos('Senden beklenen bir şey yok. 👍')}
       ${eskiDal.length ? `<details><summary>📦 Daha eski, birleşmemiş işler (${eskiDal.length})</summary>${eskiDal.map(d => dalKarti(t, d)).join('')}</details>` : ''}
-      ${gSay ? `<button class="b tam" data-sekme="gorsel">🖼️ Tüm görselleri gör (${gSay})</button>` : ''}
+      ${gSay ? `<button class="b tam" data-sekme="gorsel">🖼️ Yeni görselleri gör (${gSay})</button>` : ''}
       <button class="b tam" data-act="teslimYenileOzet">🔄 GitHub'ı şimdi kontrol et</button>`;
-    else if (s === 'gorsel') ust.govde = `
-      <h4>📤 Birleştirilmeyi bekleyen işlerin görselleri</h4>
-      ${gDallar.map(d => dalKarti(t, d)).join('') || bos('GitHub\'a gönderilmiş, bekleyen bir işte görsel yok.')}
-      <h4>💻 Bu PC'de üretilen, henüz GitHub'a gönderilmemiş</h4>
-      ${pcGorselKartlari(y) || bos(`Son ${y.gun || 3} günde PC'de yeni görsel yok.`)}
-      <button class="b tam" data-act="ozetYenile">🔄 Yenile</button>`;
+    else if (s === 'gorsel') {
+      // Görselleri kaynağa göre topla; seçilen sürede değişenler "yeni", gerisi kapalı "daha eski" bölümünde
+      const gruplar = [];
+      for (const d of gDallar) gruplar.push({ ikon: '📤', ad: dalAdi(d.ad), alt: 'GitHub\'da, birleştirmeni bekliyor', url: g => `/api/proje/${encodeURIComponent(V.proje.id)}/gorsel?dal=${encodeURIComponent(d.dal)}&yol=${encodeURIComponent(g.yol)}`, liste: d.gorseller.map(g => typeof g === 'string' ? { yol: g, zaman: d.zaman } : g) });
+      const pcK = {};
+      for (const g of y.gorseller) { const k = g.yol.includes('/') ? g.yol.slice(0, g.yol.lastIndexOf('/')) : '.'; (pcK[k] = pcK[k] || []).push(g); }
+      for (const [k, l] of Object.entries(pcK)) gruplar.push({ ikon: '💻', ad: k, alt: 'Bu PC\'de, henüz GitHub\'a gönderilmedi', url: g => `/api/proje/${encodeURIComponent(V.proje.id)}/yerel-gorsel?yol=${encodeURIComponent(g.yol)}`, liste: l });
+      const bol = yeniMi => gruplar.map(gr => ({ ...gr, liste: gr.liste.filter(g => (g.zaman >= sinir) === yeniMi).sort((a, b) => b.zaman - a.zaman) })).filter(gr => gr.liste.length).sort((a, b) => b.liste[0].zaman - a.liste[0].zaman);
+      const yeni = bol(true), eski = bol(false);
+      const ciz = gr => kart(`<div class="satir"><div class="sol"><b>${gr.ikon} ${esc(gr.ad)}</b><small>${gr.alt} · ${gr.liste.length} görsel · en yenisi ${once(gr.liste[0].zaman)}</small></div></div>
+        <div class="gorseller">${gr.liste.map(g => `<a href="${gr.url(g)}" target="_blank" rel="noopener" title="${esc(g.yol)}"><img loading="lazy" src="${gr.url(g)}" alt=""><span>${esc(g.yol.split('/').pop())} · ${once(g.zaman)}</span></a>`).join('')}</div>`);
+      const yeniSay = yeni.reduce((n, g) => n + g.liste.length, 0), eskiSay = eski.reduce((n, g) => n + g.liste.length, 0);
+      ust.govde = `${sure}
+        <h4>🆕 Bu sürede yeni (${yeniSay})</h4><p class="not">En yeni en üstte. Seçili süre: ${ozetSaat >= 48 ? ozetSaat / 24 + ' gün' : ozetSaat + ' saat'}.</p>
+        ${yeni.map(ciz).join('') || bos('Bu sürede yeni görsel yok. Süreyi uzatabilirsin.')}
+        ${eskiSay ? `<details><summary>🗄️ Daha eski görseller (${eskiSay})</summary>${eski.map(ciz).join('')}</details>` : ''}
+        <button class="b tam" data-act="ozetYenile">🔄 Yenile</button>`;
+    }
     else ust.govde = `${sure}
       <h4>⏳ Şu an</h4>${o.calisiyor.map(x => isKart(x, x.durum === 'sirada' ? '🕒' : x.durum === 'duraklatildi' ? '⏸️' : '🟢')).join('') || bos('Şu an çalışan yok.')}
       ${o.sorunlu.length ? `<h4>❌ Yarım kalan / hata (${o.sorunlu.length})</h4>${o.sorunlu.map(x => isKart(x, '❌')).join('')}` : ''}
@@ -718,11 +730,12 @@ PANEL.ozet = {
   },
 };
 
+const dalAdi = a => String(a || '').replace(/^claude\//, '').replace(/[-_/]+/g, ' ');
 // Birleşmeyi bekleyen bir dalın kartı (görselleri, notu, birleştir düğmesi)
 function dalKarti(t, d, bekleyen) {
   const ana = String(t.ana || 'origin/main').replace(/^origin\//, '');
   const gorsel = yol => `/api/proje/${encodeURIComponent(V.proje.id)}/gorsel?dal=${encodeURIComponent(d.dal)}&yol=${encodeURIComponent(yol)}`;
-  const gor = bekleyen ? d.gorseller.slice(0, 4) : d.gorseller;
+  const gor = (bekleyen ? d.gorseller.slice(0, 4) : d.gorseller).map(g => g.yol || g);
   return kart(`<div class="satir"><div class="sol"><b>${bekleyen ? 'Birleştirmeni bekliyor: ' : ''}${esc(d.ad)}${d.cakisma ? ' ⚠️ çakışma var' : ''}</b><small>${once(d.zaman)} · ${esc(d.konu)}</small></div></div>
     ${d.cakisma ? '<div class="ozetmetin">Ana dalla çakışıyor. Yöneticiye "bu dalı ana dalla eşitle" de, sonra birleştir.</div>' : ''}
     ${d.not ? `<details class="dalnot"><summary>📝 Bu işin notu</summary><pre>${esc(d.not)}</pre></details>` : ''}
@@ -785,7 +798,7 @@ PANEL.onaylar = {
       return kart(`<div class="satir"><div class="sol"><b>${esc(d.ad)}</b><small>${once(d.zaman)} · ${esc(d.konu)}</small></div></div>
         <div class="mini">${d.commit} değişiklik kaydı · ${d.dosyaSayisi} dosya${d.gorselToplam ? ` · ${d.gorselToplam} görsel` : ''}</div>
         ${d.not ? `<details class="dalnot"><summary>📝 Bu işin notu</summary><pre>${esc(d.not)}</pre></details>` : ''}
-        ${d.gorseller.length ? `<div class="gorseller">${d.gorseller.map(y => `<a href="${gorsel(y)}" target="_blank" rel="noopener" title="${esc(y)}"><img loading="lazy" src="${gorsel(y)}" alt="${esc(y.split('/').pop())}"><span>${esc(y.split('/').pop())}</span></a>`).join('')}</div>` : ''}
+        ${d.gorseller.length ? `<div class="gorseller">${d.gorseller.map(g => g.yol || g).map(y => `<a href="${gorsel(y)}" target="_blank" rel="noopener" title="${esc(y)}"><img loading="lazy" src="${gorsel(y)}" alt="${esc(y.split('/').pop())}"><span>${esc(y.split('/').pop())}</span></a>`).join('')}</div>` : ''}
         ${t.github ? `<div class="dugmeler"><a class="b kucuk" href="${esc(t.github)}/compare/${encodeURI(ana)}...${encodeURI(d.ad)}" target="_blank" rel="noopener">GitHub'da aç · birleştir</a></div>` : ''}`);
     };
     const sinir = Date.now() - 14 * 864e5;

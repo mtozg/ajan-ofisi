@@ -2,7 +2,7 @@
 // İşler ekranı için: GitHub'da ana dala henüz birleşmemiş dallar ve içlerindeki görseller.
 // Hiç yapay zekâ kullanmaz (kota harcamaz); sadece git komutları. Ayrıca projenin durum dosyasını
 // GitHub'daki ana daldan okur; yönetici her işte bunu görür, "bekleyen yok" diyemez.
-const { execFile } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -47,13 +47,19 @@ module.exports = function teslimlerKur(O) {
     for (const s of satirlar) {
       const [dal, t, ...konu] = s.split('\t');
       if (!dal || dal === 'origin/HEAD' || dal === ana) continue;
-      const fark = await git(k, ['diff', '--name-only', `${ana}...${dal}`]);
+      let fark = await git(k, ['diff', '--name-only', `${ana}...${dal}`]);
+      if (!fark.ok) fark = await git(k, ['diff', '--name-only', '--diff-filter=AM', ana, dal]); // ortak geçmişi olmayan dal
       const dosyalar = fark.ok ? fark.out.split('\n').filter(Boolean) : [];
       // Önce son teslimin (son 3 değişiklik kaydı) görselleri, onlar içinde de önizleme/render olanlar
       const son = await git(k, ['log', '-3', '--name-only', '--format=', dal]);
       const sonDosyalar = new Set(son.ok ? son.out.split('\n').filter(Boolean) : []);
-      const puan = f => (sonDosyalar.has(f) ? 2 : 0) + (/preview|onizleme|cmp|render|golden|kontakt|sheet/i.test(f) ? 1 : 0);
-      const gorseller = dosyalar.filter(f => GORSEL.test(f)).sort((a, b) => puan(b) - puan(a)).slice(0, Number(CFG.teslimGorselSayisi || 12));
+      // Her görselin dalda en son ne zaman değiştiği (en yeni önce)
+      const gz = new Map();
+      const lg = await git(k, ['log', '-n', '400', '--format=@%ct', '--name-only', `${ana}..${dal}`]);
+      let tz = 0;
+      for (const l of (lg.ok ? lg.out.split('\n') : [])) { if (l.startsWith('@')) tz = Number(l.slice(1)) * 1000; else if (l && GORSEL.test(l) && !gz.has(l)) gz.set(l, tz); }
+      const gorseller = dosyalar.filter(f => GORSEL.test(f)).map(f => ({ yol: f, zaman: gz.get(f) || 0 }))
+        .sort((a, b) => b.zaman - a.zaman || (sonDosyalar.has(b.yol) ? 1 : 0) - (sonDosyalar.has(a.yol) ? 1 : 0)).slice(0, Number(CFG.teslimGorselSayisi || 24));
       const ileri = await git(k, ['rev-list', '--count', `${ana}..${dal}`]);
       // Dalda durum dosyasına eklenen notlar (henüz birleşmemiş işin "ne yaptım" yazısı)
       let not = '';
@@ -146,6 +152,16 @@ module.exports = function teslimlerKur(O) {
     if (c && Date.now() - c.zaman < 60e3) return c;
     const sinir = Date.now() - Number(CFG.yerelGorselGun || 3) * 864e5;
     const bulunan = []; let sayac = 0;
+    // GitHub'dan gelip değişmemiş dosyalar sayılmaz (git pull dosya tarihini yeniler, "yeni" sanılmasın)
+    let gitte = null;
+    if (fs.existsSync(path.join(p.klasor, '.git'))) {
+      try {
+        const sec = { cwd: p.klasor, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true, timeout: 30000 };
+        const izli = execFileSync('git', ['ls-files', '-z'], sec).split('\0').filter(f => GORSEL.test(f));
+        const degisen = new Set(execFileSync('git', ['diff', '--name-only', '-z', 'HEAD'], sec).split('\0'));
+        gitte = new Set(izli.filter(f => !degisen.has(f)));
+      } catch { gitte = null; }
+    }
     const gez = (d, derin) => {
       if (derin > 10 || sayac > 40000) return;
       let girdiler; try { girdiler = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
@@ -155,7 +171,8 @@ module.exports = function teslimlerKur(O) {
         if (g.isDirectory()) { if (!ATLA.has(g.name)) gez(tam, derin + 1); }
         else if (g.isFile() && GORSEL.test(g.name)) {
           let st; try { st = fs.statSync(tam); } catch { continue; }
-          if (st.mtimeMs >= sinir) bulunan.push({ yol: path.relative(p.klasor, tam).split(path.sep).join('/'), zaman: st.mtimeMs, boyut: st.size });
+          const yol = path.relative(p.klasor, tam).split(path.sep).join('/');
+          if (st.mtimeMs >= sinir && !(gitte && gitte.has(yol))) bulunan.push({ yol, zaman: st.mtimeMs, boyut: st.size });
         }
       }
     };
