@@ -457,12 +457,13 @@ PANEL.gorev = {
         ${sonuc ? `<h4>Sonuç</h4>${kart(`<div class="metin md">${md(sonuc)}</div>`)}` : ''}
         ${dosyalar.length ? `<h4>Değişen dosyalar</h4>${dosyalar.map(f => satir(`<code>${esc(f)}</code>`)).join('')}` : ''}
         ${d ? `<h4>Çalıştırmalar</h4>${d.isler.map(c => isSatiri({ ...c, plan: false })).join('') || bos('Henüz çalışmadı.')}
-          ${d.onaylar.length ? `<h4>Onay geçmişi</h4>${d.onaylar.map(o => satir(`${esc(o.ozet)}<small>${tarih(o.olusturma)}${o.notu ? ' · ' + esc(o.notu) : ''}</small>`, rozet(ONAY_D[o.durum] || o.durum, o.durum === 'izin' ? '#22c55e' : o.durum === 'bekliyor' ? '#f59e0b' : '#ef4444'))).join('')}` : ''}
+          ${d.onaylar.length ? `<h4>Onay geçmişi</h4>${d.onaylar.map(o => satir(`${esc(o.ozet)}<small>${tarih(o.olusturma)}${o.notu ? ' · ' + esc(o.notu) : ''}</small>`, rozet(onayDurumYazi(o) || o.durum, o.durum === 'izin' ? '#22c55e' : o.durum === 'bekliyor' ? '#f59e0b' : '#ef4444'))).join('')}` : ''}
           <h4>Geçmiş</h4>${d.olaylar.map(x => akisSatiri({ t: x.zaman, ad: ajanAd(x.ajan_id), metin: x.metin })).join('') || bos('—')}` : bos('Yükleniyor…')}`,
       eylem: e.join(''),
     };
   },
 };
+const onayDurumYazi = o => o.durum === 'red' && /^(Proje klasörü dışında|İzin ayarı)/.test(o.notu || '') ? 'Kendiliğinden engellendi' : ONAY_D[o.durum];
 const ONAY_D = { izin: 'İzin verildi', red: 'Reddedildi', bekliyor: 'Bekliyor', zaman_asimi: 'Zaman aşımı', kapandi: 'Kapandı' };
 
 // ---------- Çalıştırma (iş) ayrıntısı ----------
@@ -500,7 +501,7 @@ PANEL.is = {
         ${plan && c.ayar.cevap ? `<h4>Cevap</h4>${kart(`<div class="metin md">${md(cevapDuzenle(c.sonuc || ''))}</div>`)}` : ''}
         ${plan && !c.ayar.cevap ? `<h4>Önerilen plan</h4>${kart(`<p>${esc(plan.ozet || '')}</p><ol class="plan">${(plan.adimlar || []).map(a => `<li>${esc(PLAN_AD[a.islem] || a.islem)}: <b>${esc(a.ad || a.baslik || a.amac || a.metin || ({ saat: 'son 1 saat', bugun: 'bugün', hafta: 'son 7 gün' }[a.periyot] || a.periyot) || '')}</b>${a.ajan || a.hedef ? ' → ' + esc(ajanAd(a.ajan || a.hedef)) : ''}</li>`).join('')}</ol>${c.ayar.uygulandi ? '<small>✅ Uygulandı</small>' : '<small>Uygulamadan önce hiçbir şey değişmez.</small>'}`)}` : ''}
         ${c.sonuc && !plan ? `<h4>Sonuç</h4>${kart(`<div class="metin md">${md(c.sonuc)}</div>`)}` : ''}
-        ${c.onaylar && c.onaylar.length ? `<h4>İzin istekleri</h4>${c.onaylar.map(o => o.durum === 'bekliyor' ? onayKarti({ ...o, ajanAd: ajanAd(o.ajan_id), projeAd: '' }) : satir(esc(o.ozet), rozet(ONAY_D[o.durum], o.durum === 'izin' ? '#22c55e' : '#ef4444'))).join('')}` : ''}
+        ${c.onaylar && c.onaylar.length ? `<h4>İzin istekleri</h4>${c.onaylar.map(o => o.durum === 'bekliyor' ? onayKarti({ ...o, ajanAd: ajanAd(o.ajan_id), projeAd: '' }) : satir(esc(o.ozet), rozet(onayDurumYazi(o), o.durum === 'izin' ? '#22c55e' : '#ef4444'))).join('')}` : ''}
         <h4>Canlı kayıt ${durum === 'calisiyor' ? '<span class="canli"></span>' : ''}</h4>
         <div class="kayitlar">${(c.kayitlar || []).map(k => `<div class="kayit ${esc(k.tur)}"><span class="zaman">${saat(k.zaman)}</span>${k.ajan_id && k.ajan_id !== 'main' ? `<b>${esc(ajanAd(k.ajan_id) || k.ajan_id)}</b> ` : ''}${esc(k.metin)}</div>`).join('') || bos(durum === 'sirada' ? 'Sırasını bekliyor…' : 'Kayıt yok.')}</div>`,
       eylem: e.join(''),

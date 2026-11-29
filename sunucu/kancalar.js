@@ -44,9 +44,12 @@ module.exports = function kancalarKur(O) {
     const girdi = p.tool_input || {};
 
     // Proje izolasyonu: dosya yolları proje klasörü (ve izin verilen ek klasörler) dışına çıkamaz
-    const izinliKlasorler = [proje.klasor || CFG.calismaKlasoru, ...proje.ek_klasorler, path.join(os.homedir(), '.claude')].filter(Boolean);
+    // Geçici klasör de serbest: 3D üretim aracı önizlemeleri oraya yazar (ör. pano.png)
+    const gecici = [os.tmpdir(), process.env.TMPDIR, process.env.TEMP, process.env.TMP].filter(Boolean);
+    const izinliKlasorler = [proje.klasor || CFG.calismaKlasoru, ...proje.ek_klasorler, path.join(os.homedir(), '.claude'), ...gecici].filter(Boolean);
     for (const y of yollar(arac, girdi)) {
-      const tam = path.isAbsolute(y) ? y : path.join(proje.klasor || CFG.calismaKlasoru, y);
+      // Göreli yol, ajanın o an çalıştığı klasöre (ör. ayrı çalışma klasörü) göre çözülür
+      const tam = path.isAbsolute(y) ? y : path.join(p.cwd || proje.klasor || CFG.calismaKlasoru, y);
       // Aynı projenin ayrı çalışma klasörleri (git worktree: ../<proje>-<iş>) de projenin parçası sayılır
       const kok = proje.klasor && path.resolve(proje.klasor), ust = kok && path.dirname(kok);
       const ciftKlasor = kok && path.dirname(path.resolve(tam)) !== ust && (() => { const r = path.relative(ust, path.resolve(tam)).split(path.sep)[0]; return r && !r.startsWith('..') && r.startsWith(path.basename(kok) + '-'); })();
